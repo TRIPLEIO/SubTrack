@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}SubTrack – Langganan rapi, dompet terkendali{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import icon, category_icon %}
+
+<header class="topbar">
+  <div>
+    <h1 class="brand">SubTrack</h1>
+    <p class="tagline">Langganan rapi, dompet terkendali.</p>
+  </div>
+  {% if subscriptions %}
+  <a class="icon-btn icon-btn--outlined" href="{{ url_for('add') }}" aria-label="Tambah langganan">
+    {{ icon('plus', 20) }}
+  </a>
+  {% endif %}
+</header>
+
+<main class="content" id="dashboard">
+
+  <!-- Ringkasan: seluruh angka dihitung ulang oleh app.js (langganan tahunan dibagi 12) -->
+  <section class="summary" aria-label="Ringkasan pengeluaran">
+    <div class="summary__top">
+      <span class="summary__label">Total pengeluaran bulanan</span>
+      <span class="summary__period" id="period">&nbsp;</span>
+    </div>
+    <p class="summary__amount">
+      <span id="total-monthly">Rp 0</span><span class="summary__unit"> / bln</span>
+    </p>
+    {% if subscriptions %}
+    <div class="summary__meta">
+      <div>
+        <span class="summary__meta-label">Estimasi per tahun:</span>
+        <strong id="total-yearly">Rp 0</strong>
+      </div>
+      <div>
+        <span class="summary__meta-label">Langganan aktif:</span>
+        <strong id="total-count">{{ subscriptions|length }} layanan</strong>
+      </div>
+    </div>
+    {% else %}
+    <p class="summary__empty-meta">Rp 0 / tahun • 0 langganan aktif</p>
+    {% endif %}
+  </section>
+
+  {% if subscriptions %}
+
+  <div class="search">
+    {{ icon('search', 16) }}
+    <input type="search" id="search" placeholder="Cari langganan..." autocomplete="off" aria-label="Cari langganan">
+  </div>
+
+  <div class="chips" role="group" aria-label="Filter langganan">
+    <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Semua</button>
+    <button type="button" class="chip" data-filter="monthly" aria-pressed="false">Bulanan</button>
+    <button type="button" class="chip" data-filter="yearly" aria-pressed="false">Tahunan</button>
+  </div>
+  <button type="button" class="chip chip--warn" id="due-chip" aria-pressed="false" hidden>
+    Jatuh Tempo ≤ 3 Hari • <span id="due-count">0</span> perlu perhatian
+  </button>
+
+  <div class="section-head">
+    <h2>Langganan kamu</h2>
+    <span>Terdekat dulu</span>
+  </div>
+
+  <div class="list" id="sub-list">
+    {% for sub in subscriptions %}
+    <article class="card"
+             data-name="{{ sub.name|lower }}"
+             data-cycle="{{ sub.billing_cycle|lower }}"
+             data-category="{{ sub.category|lower }}"
+             data-price="{{ sub.price }}"
+             data-date="{{ sub.next_billing_date }}">
+      <div class="card__row">
+        <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
+        <div class="card__title">
+          <h3>{{ sub.name }}</h3>
+          <p>{{ sub.billing_cycle }}</p>
+        </div>
+        <span class="card__price">Rp {{ '{:,.0f}'.format(sub.price).replace(',', '.') }}</span>
+      </div>
+      <div class="card__row card__row--foot">
+        <span class="card__due js-due">{{ sub.next_billing_date }}</span>
+        <div class="card__actions">
+          <span class="badge js-badge" hidden></span>
+          <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}">
+            {{ icon('edit', 15) }}
+          </a>
+          <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}" data-confirm="Hapus langganan {{ sub.name }}?">
+            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }}">
+              {{ icon('trash', 15) }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <p class="no-results" id="no-results" hidden>Tidak ada langganan yang cocok. Coba kata kunci atau filter lain.</p>
+
+  {% else %}
+
+  <section class="empty">
+    <div class="empty__icon">{{ icon('calendar-check', 40) }}</div>
+    <h2>Belum ada langganan tercatat</h2>
+    <p>Mulai dari Spotify, Netflix, atau layanan favoritmu. Semua tagihan, satu tempat.</p>
+    <span class="empty__note">{{ icon('check', 13) }} Lebih teratur, tanpa biaya tersembunyi.</span>
+  </section>
+
+  {% endif %}
+</main>
+
+<div class="bottom-bar">
+  <a class="btn btn--primary btn--block" href="{{ url_for('add') }}">
+    {{ icon('plus', 18) }}
+    {% if subscriptions %}Tambah langganan{% else %}Tambah langganan pertama{% endif %}
+  </a>
+</div>
+{% endblock %}
