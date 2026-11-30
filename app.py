@@ -23,23 +23,13 @@ def index():
     if reminder:
         subscriptions = reminder.process_subscriptions(subscriptions)
         total_monthly = reminder.calculate_monthly_total(subscriptions)
-        total_yearly = reminder.calculate_yearly_total(subscriptions)
-        due_count = reminder.count_due(subscriptions)
     else:
         total_monthly = sum(sub["price"] for sub in subscriptions)
-        total_yearly = total_monthly * 12
-        due_count = 0
-
-    # Daftar kategori unik untuk dropdown filter di halaman utama
-    categories = sorted({sub["category"] for sub in subscriptions})
 
     return render_template(
         "index.html",
         subscriptions=subscriptions,
         total_monthly=total_monthly,
-        total_yearly=total_yearly,
-        due_count=due_count,
-        categories=categories,
     )
 
 
@@ -94,8 +84,6 @@ def delete(sub_id):
 def api_get_subscriptions():
     """Endpoint JSON untuk tes mandiri backend & kebutuhan JavaScript (Anggota 3)."""
     subscriptions = db.get_all_subscriptions()
-    if reminder:
-        subscriptions = reminder.process_subscriptions(subscriptions)
     return jsonify(subscriptions)
 
 
