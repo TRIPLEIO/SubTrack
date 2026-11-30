@@ -222,6 +222,28 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 600;
 }
 .badge--overdue { background: #FDECEA; color: var(--danger); }
+/* Warna badge dari reminder.py: kuning = H-3/H-2, merah = H-1/H-0/terlewat */
+.badge--yellow { background: var(--warn-bg); color: var(--warn-text); }
+.badge--red { background: #FDECEA; color: var(--danger); }
+
+/* ===== Toolbar: filter kategori & urutkan (script.js) ===== */
+.toolbar { display: flex; gap: 8px; margin: 4px 0 2px; }
+.select { flex: 1; min-width: 0; }
+.select select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+  cursor: pointer;
+}
+.select select:focus { outline: none; border-color: var(--primary); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
 .no-results { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 8px; }
 
