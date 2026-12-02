@@ -4,6 +4,8 @@
 {% block content %}
 {% from "_icons.html" import icon %}
 
+{% set currencies = [('IDR', 'Rupiah'), ('USD', 'Dolar AS'), ('EUR', 'Euro'), ('GBP', 'Poundsterling'), ('CNY', 'Yuan'), ('JPY', 'Yen')] %}
+{% set cur = subscription.currency if (subscription and subscription.currency) else 'IDR' %}
 {% set categories = ['Hiburan', 'Musik', 'Cloud', 'Produktivitas', 'Pendidikan', 'Lainnya'] %}
 {% set is_yearly = subscription and ((subscription.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual']) %}
 {% if subscription %}
@@ -20,21 +22,32 @@
   <p class="form-sub">Catat sekali. Jangan lewatkan tagihan lagi.</p>
 </header>
 
-<form class="form" method="POST"
+<form class="form" method="POST" autocomplete="off"
       action="{% if subscription %}{{ url_for('edit', sub_id=subscription.id) }}{% else %}{{ url_for('add') }}{% endif %}">
 
   <div class="form__fields">
 
     <div class="field">
       <label for="name">Nama Layanan</label>
-      <input type="text" id="name" name="name" placeholder="Contoh: Netflix" required maxlength="80"
+      <input type="text" id="name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Contoh: Netflix" required maxlength="80"
              value="{{ subscription.name if subscription else '' }}">
     </div>
 
     <div class="field">
-      <label for="price">Harga / Biaya</label>
-      <input type="number" id="price" name="price" placeholder="Contoh: 186000" required
-             min="0" step="any" inputmode="decimal" value="{{ price_val }}">
+      <label for="price_display">Harga / Biaya</label>
+      <div class="money">
+        <select id="currency" name="currency" aria-label="Mata uang">
+          {% for code, label in currencies %}
+          <option value="{{ code }}" data-short="{{ code }}" {% if code == cur %}selected{% endif %}>{{ code }} – {{ label }}</option>
+          {% endfor %}
+        </select>
+        <div class="money__box">
+          <span class="money__sym" id="money-sym">Rp</span>
+          <input type="text" id="price_display" inputmode="decimal" placeholder="0,00" required
+                 autocomplete="off" data-lpignore="true" data-1p-ignore>
+        </div>
+        <input type="hidden" id="price" name="price" value="{{ price_val }}">
+      </div>
     </div>
 
     <div class="field">
