@@ -65,9 +65,10 @@
     function build() {
       ul.innerHTML = '';
       Array.prototype.forEach.call(sel.options, function (o, i) {
-        var li = el('li', 'cs__opt');
+        var li = el('li', 'cs__opt' + (o.disabled ? ' is-disabled' : ''));
         li.setAttribute('role', 'option');
         li.setAttribute('data-i', i);
+        if (o.disabled) li.setAttribute('aria-disabled', 'true');
         li.innerHTML = '<span></span>' + CHECK;
         li.firstChild.textContent = o.textContent;
         ul.appendChild(li);
@@ -88,6 +89,7 @@
       btn.setAttribute('aria-expanded', 'true');
     }
     function pick(i) {
+      if (sel.options[i] && sel.options[i].disabled) return;
       if (i !== sel.selectedIndex) {
         sel.selectedIndex = i;
         sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -117,7 +119,7 @@
     btn.addEventListener('keyup', function (e) { if (e.key === ' ') skipClick = false; });
     ul.addEventListener('click', function (e) {
       var li = e.target.closest('.cs__opt');
-      if (li) pick(+li.getAttribute('data-i'));
+      if (li && !li.classList.contains('is-disabled')) pick(+li.getAttribute('data-i'));
     });
     sel.addEventListener('change', sync);
     sel.addEventListener('focus', function () { btn.focus(); });
@@ -206,10 +208,12 @@
     return new Promise(function (resolve) {
       var last = document.activeElement;
       var root = el('div', 'modal');
+      var isPrimary = o.variant === 'primary';
+      var iconMarkup = isPrimary ? svg('<path d="M20 6 9 17l-5-5"/>', 26) : svg(TRASH, 26);
       root.innerHTML = '<div class="modal__card" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">' +
-        '<div class="modal__icon">' + svg(TRASH, 26) + '</div><h2 id="modal-title" class="modal__title"></h2><p id="modal-text" class="modal__text"></p>' +
+        '<div class="modal__icon' + (isPrimary ? ' modal__icon--primary' : '') + '">' + iconMarkup + '</div><h2 id="modal-title" class="modal__title"></h2><p id="modal-text" class="modal__text"></p>' +
         '<div class="modal__actions"><button type="button" class="btn btn--secondary" data-r="0"></button>' +
-        '<button type="button" class="btn btn--danger" data-r="1"></button></div></div>';
+        '<button type="button" class="btn ' + (isPrimary ? 'btn--primary' : 'btn--danger') + '" data-r="1"></button></div></div>';
       root.querySelector('.modal__title').textContent = o.title || 'Yakin?';
       root.querySelector('.modal__text').textContent = o.text || '';
       var btns = root.querySelectorAll('button');
@@ -259,6 +263,7 @@
   }
   // Notifikasi yang harus muncul setelah pindah halaman (mis. setelah simpan/hapus)
   function queueToast(msg, type) { try { sessionStorage.setItem('subtrack-toast', JSON.stringify({ m: msg, t: type || 'ok' })); } catch (e) { /* abaikan */ } }
+  window.stUI = { confirm: confirmDialog, toast: toast, queueToast: queueToast };
   try {
     var queued = sessionStorage.getItem('subtrack-toast');
     if (queued) {
@@ -276,11 +281,12 @@
     confirmDialog({
       title: f.getAttribute('data-confirm-title'),
       text: f.getAttribute('data-confirm-text') || f.getAttribute('data-confirm'),
-      ok: f.getAttribute('data-confirm-ok')
+      ok: f.getAttribute('data-confirm-ok'),
+      variant: f.getAttribute('data-confirm-variant')
     }).then(function (yes) {
       if (!yes) return;
       f._confirmed = true;
-      queueToast('Langganan dihapus');
+      queueToast(f.getAttribute('data-toast') || 'Langganan dihapus');
       var card = f.closest('.card');
       if (card && !reduce) { card.classList.add('is-leaving'); setTimeout(function () { f.submit(); }, 280); }
       else f.submit();

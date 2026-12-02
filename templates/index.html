@@ -9,11 +9,34 @@
     <h1 class="brand">SubTrack</h1>
     <p class="tagline">Langganan rapi, dompet terkendali.</p>
   </div>
-  {% if subscriptions %}
-  <a class="icon-btn icon-btn--outlined" href="{{ url_for('add') }}" aria-label="Tambah langganan">
-    {{ icon('plus', 20) }}
-  </a>
-  {% endif %}
+  <div class="topbar__actions">
+    <button type="button" class="mode-pill {{ 'mode-pill--google' if auth_state.signed_in else '' }}" id="open-auth-btn" aria-label="Account and Sync Mode">
+      {{ 'Google' if auth_state.signed_in else 'Guest' }}
+    </button>
+    <button type="button" class="icon-btn icon-btn--nav" id="open-notif-btn" aria-label="Payment Notifications" title="Payment Notifications">
+      {{ icon('bell', 19) }}
+      <span class="nav-dot nav-dot--danger" id="notif-badge" hidden>0</span>
+    </button>
+    <button type="button" class="icon-btn icon-btn--nav" id="open-calendar-btn" aria-label="Monthly Calendar" title="Monthly Calendar">
+      {{ icon('calendar', 19) }}
+    </button>
+    <a class="icon-btn icon-btn--nav" href="{{ url_for('history') }}" aria-label="Riwayat langganan" title="Riwayat langganan">
+      {{ icon('history', 19) }}
+      {% if history_count %}<span class="nav-dot">{{ history_count }}</span>{% endif %}
+    </a>
+    <a class="icon-btn icon-btn--nav" href="{{ url_for('trash') }}" aria-label="Sampah" title="Sampah">
+      {{ icon('trash', 19) }}
+      {% if trash_count %}<span class="nav-dot nav-dot--danger">{{ trash_count }}</span>{% endif %}
+    </a>
+    <button type="button" class="icon-btn icon-btn--nav" id="open-prefs-btn" aria-label="Preferences" title="Preferences">
+      {{ icon('sliders', 19) }}
+    </button>
+    {% if subscriptions %}
+    <a class="icon-btn icon-btn--outlined" href="{{ url_for('add') }}" aria-label="Tambah langganan">
+      {{ icon('plus', 20) }}
+    </a>
+    {% endif %}
+  </div>
 </header>
 
 <main class="content" id="dashboard">
@@ -46,31 +69,53 @@
 
   {% if subscriptions %}
 
-  <div class="search">
-    {{ icon('search', 16) }}
-    <input type="search" id="search" placeholder="Cari langganan..." autocomplete="off" aria-label="Cari langganan">
-  </div>
+  <section class="toolbar-panel" aria-label="Filter dan kontrol langganan">
+    <div class="toolbar-panel__top">
+      <div class="search">
+        {{ icon('search', 16) }}
+        <input type="search" id="search" placeholder="Cari langganan..." autocomplete="off" aria-label="Cari langganan">
+      </div>
+      <div class="filters">
+        <select id="category-filter" aria-label="Filter kategori">
+          <option value="all">Semua kategori</option>
+        </select>
+        <select id="sort-filter" aria-label="Urutkan langganan">
+          <option value="date">Jatuh tempo terdekat</option>
+          <option value="price-desc">Biaya termahal</option>
+          <option value="price-asc">Biaya termurah</option>
+          <option value="name">Nama (A–Z)</option>
+        </select>
+      </div>
+    </div>
 
-  <div class="chips" role="group" aria-label="Filter langganan">
-    <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Semua</button>
-    <button type="button" class="chip" data-filter="monthly" aria-pressed="false">Bulanan</button>
-    <button type="button" class="chip" data-filter="yearly" aria-pressed="false">Tahunan</button>
-  </div>
-  <button type="button" class="chip chip--warn" id="due-chip" aria-pressed="false" hidden>
-    Jatuh Tempo ≤ 3 Hari • <span id="due-count">0</span> perlu perhatian
-  </button>
+    <div class="toolbar-panel__row">
+      <div class="chips" role="group" aria-label="Filter langganan">
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Semua</button>
+        <button type="button" class="chip" data-filter="monthly" aria-pressed="false">Bulanan</button>
+        <button type="button" class="chip" data-filter="yearly" aria-pressed="false">Tahunan</button>
+        <button type="button" class="chip chip--warn" id="due-chip" aria-pressed="false" hidden>
+          Jatuh Tempo ≤ 3 Hari • <span id="due-count">0</span> perlu perhatian
+        </button>
+      </div>
 
-  <div class="filters">
-    <select id="category-filter" aria-label="Filter kategori">
-      <option value="all">Semua kategori</option>
-    </select>
-    <select id="sort-filter" aria-label="Urutkan langganan">
-      <option value="date">Jatuh tempo terdekat</option>
-      <option value="price-desc">Biaya termahal</option>
-      <option value="price-asc">Biaya termurah</option>
-      <option value="name">Nama (A–Z)</option>
-    </select>
-  </div>
+      <div class="batch-bar" id="batch-bar">
+        <div class="batch-bar__left">
+          <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">Multi-Select</button>
+          <button type="button" class="chip" id="select-all-btn" hidden>Select All</button>
+          <button type="button" class="chip chip--reset" id="reset-all-btn">Reset All</button>
+        </div>
+        <div class="batch-bar__actions" id="batch-actions" hidden>
+          <span class="batch-count"><strong id="selected-count">0</strong> selected</span>
+          <form method="POST" action="{{ url_for('batch_archive') }}" id="batch-archive-form">
+            <button type="submit" class="chip" id="batch-archive-btn">Archive</button>
+          </form>
+          <form method="POST" action="{{ url_for('batch_delete') }}" id="batch-delete-form">
+            <button type="submit" class="chip chip--danger" id="batch-delete-btn">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div class="section-head">
     <h2>Langganan kamu</h2>
@@ -80,6 +125,7 @@
   <div class="list" id="sub-list">
     {% for sub in subscriptions %}
     <article class="card"
+             data-id="{{ sub.id }}"
              data-name="{{ sub.name|lower }}"
              data-cycle="{{ sub.billing_cycle|lower }}"
              data-category="{{ sub.category|lower }}"
@@ -87,25 +133,42 @@
              data-currency="{{ sub.currency or 'IDR' }}"
              data-date="{{ sub.next_billing_date }}">
       <div class="card__row">
+        <label class="card__select" aria-label="Select {{ sub.name }}">
+          <input type="checkbox" class="card__check" value="{{ sub.id }}">
+        </label>
         <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
         <div class="card__title">
           <h3>{{ sub.name }}</h3>
           <p>{{ sub.billing_cycle }}</p>
         </div>
-        <span class="card__price">{{ sub.currency or 'IDR' }} {{ sub.price }}</span>
+        <span class="card__price">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
       </div>
       <div class="card__row card__row--foot">
         <span class="card__due js-due">{{ sub.next_billing_date }}</span>
         <div class="card__actions">
+          {% set st = sub.sync_status or 'Local Only' %}
+          <span class="sync-badge {% if st == 'Synced' %}sync-badge--synced{% elif st in ('Sync Failed', 'Offline') %}sync-badge--failed{% endif %}">{{ st }}</span>
           <span class="badge js-badge" hidden></span>
-          <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}">
+          <form method="POST" action="{{ url_for('archive', sub_id=sub.id) }}"
+                data-confirm="Akhiri langganan {{ sub.name }}?"
+                data-confirm-title="Simpan ke Riwayat?"
+                data-confirm-text="{{ sub.name }} akan dipindahkan ke Riwayat sebagai langganan terdahulu dan tidak dihitung lagi di total aktif."
+                data-confirm-ok="Ya, akhiri"
+                data-confirm-variant="primary"
+                data-toast="Dipindahkan ke Riwayat">
+            <button type="submit" class="icon-btn icon-btn--small" aria-label="Akhiri {{ sub.name }}" title="Akhiri & simpan ke Riwayat">
+              {{ icon('archive', 15) }}
+            </button>
+          </form>
+          <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}" title="Edit">
             {{ icon('edit', 15) }}
           </a>
-          <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}" data-confirm="Hapus langganan {{ sub.name }}?"
-                data-confirm-title="Hapus langganan?"
-                data-confirm-text="{{ sub.name }} akan dihapus dari daftar dan tidak dihitung lagi di total. Tindakan ini tidak bisa dibatalkan."
-                data-confirm-ok="Ya, hapus">
-            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }}">
+          <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}" data-confirm="Pindahkan {{ sub.name }} ke Sampah?"
+                data-confirm-title="Pindahkan ke Sampah?"
+                data-confirm-text="{{ sub.name }} akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari."
+                data-confirm-ok="Ya, pindahkan"
+                data-toast="Dipindahkan ke Sampah">
+            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }}" title="Pindahkan ke Sampah">
               {{ icon('trash', 15) }}
             </button>
           </form>
@@ -129,8 +192,8 @@
   {% endif %}
 </main>
 
-<div class="bottom-bar">
-  <a class="btn btn--primary btn--block" href="{{ url_for('add') }}">
+<div class="bottom-bar bottom-bar--compact">
+  <a class="btn btn--primary btn--cta" href="{{ url_for('add') }}">
     {{ icon('plus', 18) }}
     {% if subscriptions %}Tambah langganan{% else %}Tambah langganan pertama{% endif %}
   </a>

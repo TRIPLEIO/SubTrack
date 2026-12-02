@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Langganan – SubTrack{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import icon, category_icon %}
+
+<header class="form-head">
+  <div class="subpage-nav">
+    <a class="back-link" href="{{ url_for('index') }}">
+      {{ icon('back', 16) }} Kembali
+    </a>
+    <a class="icon-btn icon-btn--nav" href="{{ url_for('trash') }}" aria-label="Sampah" title="Sampah">
+      {{ icon('trash', 18) }}
+      {% if trash_count %}<span class="nav-dot nav-dot--danger">{{ trash_count }}</span>{% endif %}
+    </a>
+  </div>
+  <h1 class="form-title">Riwayat Langganan</h1>
+  <p class="form-sub">Catatan langganan terdahulu yang sudah berakhir atau dihentikan.</p>
+</header>
+
+<main class="content">
+  {% if subscriptions %}
+  <div class="section-head" style="margin-top: 0;">
+    <h2>Past Subscriptions</h2>
+    <span>{{ subscriptions|length }} layanan</span>
+  </div>
+
+  <div class="list">
+    {% for sub in subscriptions %}
+    <article class="card card--muted">
+      <div class="card__row">
+        <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
+        <div class="card__title">
+          <h3>{{ sub.name }}</h3>
+          <p>{{ sub.billing_cycle }} • {{ sub.category }}</p>
+        </div>
+        <span class="card__price" data-price="{{ sub.price }}" data-currency="{{ sub.currency or 'IDR' }}">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
+      </div>
+      <div class="card__row card__row--foot">
+        <span class="card__due">Berakhir {{ sub.ended_label }}</span>
+        <div class="card__actions">
+          <span class="badge badge--neutral">Selesai</span>
+          <form method="POST" action="{{ url_for('history_restore', sub_id=sub.id) }}"
+                data-confirm="Aktifkan kembali {{ sub.name }}?"
+                data-confirm-title="Aktifkan kembali?"
+                data-confirm-text="{{ sub.name }} akan dikembalikan ke daftar langganan aktif."
+                data-confirm-ok="Ya, aktifkan"
+                data-confirm-variant="primary"
+                data-toast="Langganan diaktifkan kembali">
+            <button type="submit" class="icon-btn icon-btn--small" aria-label="Aktifkan kembali {{ sub.name }}" title="Aktifkan kembali">
+              {{ icon('restore', 15) }}
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}"
+                data-confirm="Pindahkan {{ sub.name }} ke Sampah?"
+                data-confirm-title="Pindahkan ke Sampah?"
+                data-confirm-text="{{ sub.name }} akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari."
+                data-confirm-ok="Ya, pindahkan"
+                data-toast="Dipindahkan ke Sampah">
+            <input type="hidden" name="next" value="history">
+            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }} ke Sampah" title="Pindahkan ke Sampah">
+              {{ icon('trash', 15) }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="empty">
+    <div class="empty__icon">{{ icon('history', 38) }}</div>
+    <h2>Belum ada riwayat langganan</h2>
+    <p>Langganan yang kamu akhiri dari dashboard akan tersimpan di sini sebagai arsip.</p>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
