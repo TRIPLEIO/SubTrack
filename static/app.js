@@ -1,9 +1,14 @@
 (function () {
   'use strict';
 
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var IS_EN = document.documentElement.lang === 'en';
+  var MONTHS = IS_EN
+    ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var DUE_LIMIT = 3; // hari (pengingat H-3)
-  var SORT_LABELS = { 'date': 'Terdekat dulu', 'price-desc': 'Termahal dulu', 'price-asc': 'Termurah dulu', 'name': 'A–Z' };
+  var SORT_LABELS = IS_EN
+    ? { 'date': 'Soonest due date', 'price-desc': 'Highest cost', 'price-asc': 'Lowest cost', 'name': 'A–Z' }
+    : { 'date': 'Terdekat dulu', 'price-desc': 'Termahal dulu', 'price-asc': 'Termurah dulu', 'name': 'A–Z' };
 
 
   // Kurs PERKIRAAN ke rupiah, hanya untuk menghitung total di dashboard. Ubah manual bila perlu.
@@ -152,7 +157,7 @@
       selectAll.checked = total > 0 && checked === total;
       selectAll.indeterminate = checked > 0 && checked < total;
 
-      if (countBadge) countBadge.textContent = checked + ' selected';
+      if (countBadge) countBadge.textContent = checked + (IS_EN ? ' selected' : ' dipilih');
       if (dismissBtn) dismissBtn.disabled = checked === 0;
     }
 
@@ -287,12 +292,14 @@
 
     var dueEl = card.querySelector('.js-due');
     var badge = card.querySelector('.js-badge');
-    if (!date) { if (dueEl) dueEl.textContent = 'Tanggal tidak valid'; return; }
+    if (!date) { if (dueEl) dueEl.textContent = IS_EN ? 'Invalid date' : 'Tanggal tidak valid'; return; }
 
     var days = Math.round((date - today) / 86400000);
     var label = date.getDate() + ' ' + MONTHS[date.getMonth()];
     if (date.getFullYear() !== today.getFullYear()) label += ' ' + date.getFullYear();
-    var text = days < 0 ? 'terlewat ' + (-days) + ' hari' : days === 0 ? 'hari ini' : days + ' hari lagi';
+    var text = IS_EN
+      ? (days < 0 ? 'overdue ' + (-days) + 'd' : days === 0 ? 'today' : 'in ' + days + 'd')
+      : (days < 0 ? 'terlewat ' + (-days) + ' hari' : days === 0 ? 'hari ini' : days + ' hari lagi');
     if (dueEl) dueEl.textContent = label + ' • ' + text;
 
     if (days <= DUE_LIMIT) {
@@ -300,7 +307,7 @@
       dueCount++;
       if (badge) {
         badge.hidden = false;
-        if (days < 0) { badge.textContent = 'Terlewat'; badge.classList.add('badge--overdue'); }
+        if (days < 0) { badge.textContent = IS_EN ? 'Overdue' : 'Terlewat'; badge.classList.add('badge--overdue'); }
         else badge.textContent = 'H-' + days;
       }
     }
@@ -308,7 +315,7 @@
 
   totalMonthlyEl.textContent = rupiah(totalMonthly);
   if ($('total-yearly')) $('total-yearly').textContent = rupiah(totalMonthly * 12);
-  if ($('total-count')) $('total-count').textContent = cards.length + ' layanan';
+  if ($('total-count')) $('total-count').textContent = cards.length + (IS_EN ? ' services' : ' layanan');
   if ($('fx-note')) $('fx-note').hidden = !hasForeign;
 
   /* ---------- Filter, pencarian, urutan ---------- */

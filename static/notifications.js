@@ -3,11 +3,17 @@
 
   var STORAGE_KEY = 'subtrack-notifications';
   var DESKTOP_KEY = 'subtrack-desktop-notif';
-  var MILESTONES = [
+  var IS_EN = document.documentElement.lang === 'en';
+  var MILESTONES = IS_EN ? [
     { days: 0, id: 'due_today', title: 'Due Today (0 days)', label: 'Payment is due today!' },
     { days: 1, id: 'day_1', title: '1 Day Away', label: 'Payment is due tomorrow (1 day away).' },
     { days: 3, id: 'day_3', title: '3 Days Away', label: 'Payment is due in 3 days.' },
     { days: 7, id: 'day_7', title: '7 Days Away', label: 'Payment is due in 7 days.' }
+  ] : [
+    { days: 0, id: 'due_today', title: 'Jatuh Tempo Hari Ini', label: 'Tagihan jatuh tempo hari ini!' },
+    { days: 1, id: 'day_1', title: 'H-1 (Besok)', label: 'Tagihan jatuh tempo besok.' },
+    { days: 3, id: 'day_3', title: 'H-3 (3 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 3 hari.' },
+    { days: 7, id: 'day_7', title: 'H-7 (7 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 7 hari.' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -136,8 +142,8 @@
           '</div>' +
           '<p class="notif-item__msg"></p>' +
           '<div class="notif-item__actions">' +
-          (a.is_read ? '' : '<button type="button" class="notif-link" data-notif-read>Mark as read</button>') +
-          '<button type="button" class="notif-link notif-link--muted" data-notif-dismiss>Dismiss</button>' +
+          (a.is_read ? '' : '<button type="button" class="notif-link" data-notif-read>' + (IS_EN ? 'Mark as read' : 'Tandai dibaca') + '</button>') +
+          '<button type="button" class="notif-link notif-link--muted" data-notif-dismiss>' + (IS_EN ? 'Dismiss' : 'Tutup') + '</button>' +
           '</div>';
         card.querySelector('strong').textContent = a.name;
         card.querySelector('.badge').textContent = a.due_date;
@@ -239,13 +245,15 @@
     }
   };
 
-  fetch('/api/notifications')
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      serverAlerts = (data && data.notifications) ? data.notifications : [];
-      var unread = serverAlerts.filter(function (a) { return !a.is_read && !a.is_dismissed; });
-      maybeShowDesktopNotifications(unread);
-      render();
-    })
-    .catch(function () { render(); });
+  if ($('notif-list')) {
+    fetch('/api/notifications')
+      .then(function (r) { return r.ok ? r.json() : { notifications: [] }; })
+      .then(function (data) {
+        serverAlerts = (data && data.notifications) ? data.notifications : [];
+        var unread = serverAlerts.filter(function (a) { return !a.is_read && !a.is_dismissed; });
+        maybeShowDesktopNotifications(unread);
+        render();
+      })
+      .catch(function () { render(); });
+  }
 })();

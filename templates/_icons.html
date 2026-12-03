@@ -38,3 +38,28 @@
 {%- else -%}{{ icon('card', size) }}
 {%- endif -%}
 {%- endmacro %}
+
+{# Maskot kecil SubTrack (adaptif terhadap tema & aksen CSS) #}
+{% macro mascot(size=34, mood='calm') -%}
+<svg class="mascot-svg" width="{{ size }}" height="{{ size }}" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false" data-mood="{{ mood }}">
+  <!-- Body (dompet ramah) -->
+  <rect x="6" y="12" width="36" height="26" rx="9" fill="var(--primary)" />
+  <rect x="8" y="14" width="32" height="22" rx="7" fill="var(--primary)" stroke="var(--on-primary)" stroke-opacity="0.22" stroke-width="1.5" />
+  <!-- Flap / card peek -->
+  <path d="M13 12V9.5C13 7.57 14.57 6 16.5 6H29.5C31.43 6 33 7.57 33 9.5V12" fill="var(--primary-soft)" />
+  <!-- Clasp / side tab -->
+  <rect x="33" y="21" width="10" height="8" rx="4" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.5" />
+  <circle cx="38" cy="25" r="1.6" fill="var(--primary)" />
+  <!-- Eyes -->
+  <g class="mascot-eyes">
+    <circle cx="19" cy="23.5" r="2.2" fill="var(--on-primary)" />
+    <circle cx="28" cy="23.5" r="2.2" fill="var(--on-primary)" />
+  </g>
+  <!-- Mouth -->
+  {% if mood == 'alert' %}
+  <circle cx="23.5" cy="29.5" r="2.1" fill="var(--on-primary)" />
+  {% else %}
+  <path d="M20.5 28.5C21.5 30.3 25.5 30.3 26.5 28.5" stroke="var(--on-primary)" stroke-width="2" stroke-linecap="round" />
+  {% endif %}
+</svg>
+{%- endmacro %}

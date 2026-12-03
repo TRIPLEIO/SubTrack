@@ -16,10 +16,10 @@
 
 <header class="form-head">
   <a class="back-link" href="{{ url_for('index') }}">
-    {{ icon('back', 16) }} Kembali
+    {{ icon('back', 16) }} {{ t.back }}
   </a>
-  <h1 class="form-title">{% if subscription %}Edit Langganan{% else %}Tambah Langganan{% endif %}</h1>
-  <p class="form-sub">Catat sekali. Jangan lewatkan tagihan lagi.</p>
+  <h1 class="form-title">{% if subscription %}{{ t.edit_sub }}{% else %}{{ t.add_sub|capitalize }}{% endif %}</h1>
+  <p class="form-sub">{{ t.form_sub }}</p>
 </header>
 
 <form class="form" method="POST" autocomplete="off"
@@ -28,13 +28,13 @@
   <div class="form__fields">
 
     <div class="field">
-      <label for="name">Nama Layanan</label>
-      <input type="text" id="name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Contoh: Netflix" required maxlength="80"
+      <label for="name">{{ t.service_name }}</label>
+      <input type="text" id="name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Netflix" required maxlength="80"
              value="{{ subscription.name if subscription else '' }}">
     </div>
 
     <div class="field">
-      <label for="price_display">Harga / Biaya</label>
+      <label for="price_display">{{ t.price_cost }}</label>
       <div class="money">
         <select id="currency" name="currency" aria-label="Mata uang">
           {% for code, label in currencies %}
@@ -51,27 +51,27 @@
     </div>
 
     <div class="field">
-      <span class="field__label" id="cycle-label">Siklus Tagihan</span>
+      <span class="field__label" id="cycle-label">{{ t.billing_cycle }}</span>
       <div class="segmented" role="radiogroup" aria-labelledby="cycle-label">
         <label>
           <input type="radio" name="billing_cycle" value="Bulanan" {% if not is_yearly %}checked{% endif %}>
-          <span>{{ icon('check', 15) }} Bulanan</span>
+          <span>{{ icon('check', 15) }} {{ t.monthly }}</span>
         </label>
         <label>
           <input type="radio" name="billing_cycle" value="Tahunan" {% if is_yearly %}checked{% endif %}>
-          <span>{{ icon('check', 15) }} Tahunan</span>
+          <span>{{ icon('check', 15) }} {{ t.yearly }}</span>
         </label>
       </div>
     </div>
 
     <div class="field">
-      <label for="next_billing_date">Tanggal Tagihan Berikutnya</label>
+      <label for="next_billing_date">{{ t.next_billing }}</label>
       <input type="date" id="next_billing_date" name="next_billing_date" required
              value="{{ subscription.next_billing_date if subscription else '' }}">
     </div>
 
     <div class="field">
-      <label for="category">Kategori</label>
+      <label for="category">{{ t.category }}</label>
       <select id="category" name="category" required>
         {% for c in categories %}
         <option value="{{ c }}" {% if subscription and subscription.category == c %}selected{% endif %}>{{ c }}</option>
@@ -85,13 +85,13 @@
 
     <div class="info">
       {{ icon('bell', 15) }}
-      <span>Pengingat otomatis H-3 sebelum tagihan berikutnya.</span>
+      <span>{{ t.auto_reminder }}</span>
     </div>
   </div>
 
   <div class="bottom-bar bottom-bar--split">
-    <a class="btn btn--secondary" href="{{ url_for('index') }}">Batal</a>
-    <button type="submit" class="btn btn--primary">Simpan</button>
+    <a class="btn btn--secondary" href="{{ url_for('index') }}">{{ t.cancel }}</a>
+    <button type="submit" class="btn btn--primary">{{ t.save }}</button>
   </div>
 </form>
 {% endblock %}

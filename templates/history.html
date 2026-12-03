@@ -7,22 +7,22 @@
 <header class="form-head">
   <div class="subpage-nav">
     <a class="back-link" href="{{ url_for('index') }}">
-      {{ icon('back', 16) }} Kembali
+      {{ icon('back', 16) }} {{ t.back }}
     </a>
-    <a class="icon-btn icon-btn--nav" href="{{ url_for('trash') }}" aria-label="Sampah" title="Sampah">
+    <a class="icon-btn icon-btn--nav" href="{{ url_for('trash') }}" aria-label="{{ t.trash_title }}" title="{{ t.trash_title }}">
       {{ icon('trash', 18) }}
       {% if trash_count %}<span class="nav-dot nav-dot--danger">{{ trash_count }}</span>{% endif %}
     </a>
   </div>
-  <h1 class="form-title">Riwayat Langganan</h1>
-  <p class="form-sub">Catatan langganan terdahulu yang sudah berakhir atau dihentikan.</p>
+  <h1 class="form-title">{{ t.history_title }}</h1>
+  <p class="form-sub">{{ t.history_sub }}</p>
 </header>
 
 <main class="content">
   {% if subscriptions %}
   <div class="section-head" style="margin-top: 0;">
-    <h2>Past Subscriptions</h2>
-    <span>{{ subscriptions|length }} layanan</span>
+    <h2>{{ t.past_subs }}</h2>
+    <span>{{ subscriptions|length }} {{ t.services }}</span>
   </div>
 
   <div class="batch-bar" id="batch-bar" style="margin-bottom: 12px;">
@@ -86,8 +86,8 @@
   {% else %}
   <section class="empty">
     <div class="empty__icon">{{ icon('history', 38) }}</div>
-    <h2>Belum ada riwayat langganan</h2>
-    <p>Langganan yang kamu akhiri dari dashboard akan tersimpan di sini sebagai arsip.</p>
+    <h2>{{ t.history_empty_title }}</h2>
+    <p>{{ t.history_empty_desc }}</p>
   </section>
   {% endif %}
 </main>

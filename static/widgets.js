@@ -5,10 +5,10 @@
   var ACCENT_KEY = 'subtrack-accent';
   var ACTIVITY_KEY = 'subtrack-activity-log';
   var SESSION_KEY = 'subtrack-session-logged';
-  var FULL_MONTHS = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-  ];
+  var LANG = document.documentElement.lang === 'en' ? 'en' : 'id';
+  var FULL_MONTHS = LANG === 'en'
+    ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -138,6 +138,94 @@
   });
   applyAccent(document.documentElement.getAttribute('data-accent') || 'blue');
 
+  /* ---------- 3c. Language Toggle, Mascot & Transition Screen ---------- */
+  function showTransition(text) {
+    var loader = $('lang-loader');
+    var loaderText = $('lang-loader-text');
+    if (!loader) return;
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+    if (loaderText && text) loaderText.textContent = text;
+    loader.hidden = false;
+    requestAnimationFrame(function () { loader.classList.add('is-visible'); });
+  }
+
+  function hideTransition() {
+    var loader = $('lang-loader');
+    if (!loader) return;
+    loader.classList.remove('is-visible');
+    loader.hidden = true;
+  }
+
+  window.addEventListener('pageshow', hideTransition);
+
+  function setLanguage(lang) {
+    var val = lang === 'en' ? 'en' : 'id';
+    showTransition(val === 'en' ? 'Switching to English...' : 'Mengganti ke Bahasa Indonesia...');
+    var minDelay = new Promise(function (resolve) { setTimeout(resolve, 420); });
+    var req = fetch('/api/language', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: val })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Failed to switch language');
+    });
+    Promise.all([req, minDelay])
+      .then(function () { window.location.reload(); })
+      .catch(function (err) {
+        hideTransition();
+        uiToast(err.message || 'Language switch failed', 'error');
+      });
+  }
+
+  var mascotBtn = $('mascot-btn');
+  if (mascotBtn) {
+    mascotBtn.addEventListener('click', function () {
+      mascotBtn.classList.remove('is-bouncing');
+      void mascotBtn.offsetWidth;
+      mascotBtn.classList.add('is-bouncing');
+      var due = parseInt(mascotBtn.getAttribute('data-due-count') || '0', 10);
+      var msg;
+      if (due > 0) {
+        msg = LANG === 'en'
+          ? (due + ' subscription(s) due within 3 days!')
+          : ('Ada ' + due + ' langganan jatuh tempo ≤ 3 hari!');
+      } else {
+        msg = LANG === 'en'
+          ? 'All bills look tidy and under control!'
+          : 'Semua tagihan rapi dan terkendali!';
+      }
+      uiToast(msg);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a.icon-btn--nav, a.icon-btn--outlined, a.back-link, a.btn--cta, a.icon-btn--small[href]') : null;
+    if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (link.target === '_blank' || link.hasAttribute('download')) return;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || href.indexOf('/api/') !== -1) return;
+    e.preventDefault();
+    showTransition(LANG === 'en' ? 'Opening...' : 'Membuka...');
+    setTimeout(function () { window.location.assign(link.href); }, 180);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lang-set]'), function (btn) {
+    var on = btn.getAttribute('data-lang-set') === LANG;
+    btn.classList.toggle('is-active', on);
+    btn.addEventListener('click', function () {
+      setLanguage(btn.getAttribute('data-lang-set'));
+    });
+  });
+
+  var langToggleBtn = $('lang-toggle-btn');
+  if (langToggleBtn) {
+    langToggleBtn.addEventListener('click', function () {
+      setLanguage(langToggleBtn.getAttribute('data-next-lang') || (LANG === 'id' ? 'en' : 'id'));
+    });
+  }
+
   /* ---------- 3b. Auth Mode Switching & Google Calendar Sync ---------- */
   var guestBtn = $('continue-guest-btn');
   if (guestBtn) {
@@ -172,7 +260,9 @@
     googleBtn.addEventListener('click', function (e) {
       if (googleBtn.getAttribute('data-oauth-configured') !== '1') {
         e.preventDefault();
-        uiToast('Set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to enable Google OAuth', 'error');
+        uiToast(LANG === 'en'
+          ? 'Configure GOOGLE_CREDENTIALS_JSON or credentials.json to enable Google OAuth'
+          : 'Atur GOOGLE_CREDENTIALS_JSON atau credentials.json untuk mengaktifkan Google OAuth', 'error');
       }
     });
   }
@@ -287,12 +377,12 @@
         (hasDue ? '<i class="cal-dot cal-dot--due"></i>' : '') +
         (hasAct ? '<i class="cal-dot cal-dot--act"></i>' : '') +
         '</span>';
-      (function (k, dues, acts) {
-        btn.addEventListener('click', function () {
+      (function (b, k, dues, acts) {
+        b.addEventListener('click', function () {
           Array.prototype.forEach.call(calGrid.querySelectorAll('.cal-cell.is-sel'), function (c) {
             c.classList.remove('is-sel');
           });
-          btn.classList.add('is-sel');
+          b.classList.add('is-sel');
           if (!calDetailEl) return;
           var html = '<strong>' + k + '</strong><p class="pref-section__desc">Local sessions: ' + acts + '</p>';
           if (dues.length) {
@@ -307,7 +397,7 @@
           }
           calDetailEl.innerHTML = html;
         });
-      })(key, dueByDay[key] || [], log[key] || 0);
+      })(btn, key, dueByDay[key] || [], log[key] || 0);
       calGrid.appendChild(btn);
     }
   }
