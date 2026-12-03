@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Masuk – SubTrack{% endblock %}
+
+{% block content %}
+{% from "_icons.html" import icon %}
+<main class="login-shell">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="login-card__brand">
+      <span class="login-card__badge">SubTrack</span>
+      <h1 id="login-title" class="login-card__title">Langganan rapi, dompet terkendali.</h1>
+      <p class="login-card__sub">
+        Catat semua langgananmu di satu tempat. Masuk dengan Google untuk sinkronisasi otomatis ke Google Calendar, atau coba langsung dalam Mode Guest.
+      </p>
+    </div>
+
+    <div class="login-card__actions">
+      <a href="{{ url_for('connect_calendar') }}" class="btn btn--primary btn--auth btn--google" id="login-google-btn">
+        <svg class="google-mark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.02c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.11A12 12 0 0 0 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.26A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.55.38-2.26V6.63H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.37l4.01-3.11Z"/>
+          <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.63l4.01 3.11C6.23 6.89 8.88 4.78 12 4.78Z"/>
+        </svg>
+        <span>Masuk dengan Google</span>
+      </a>
+
+      <form method="POST" action="{{ url_for('auth_guest') }}">
+        <button type="submit" class="btn btn--secondary btn--auth btn--block" id="login-guest-btn">
+          Continue as Guest
+        </button>
+      </form>
+    </div>
+
+    <div class="login-card__note">
+      {{ icon('shield', 16) }}
+      <span>
+        <strong>Mode Guest:</strong> Semua langganan &amp; pengingat tersimpan lokal di perangkat. Sinkronisasi Google Calendar dilewati hingga kamu masuk dengan Google.
+      </span>
+    </div>
+
+    <p class="login-card__hint">
+      Jika muncul peringatan Google saat login, klik <strong>Advanced</strong> &rarr; <strong>Go to SubTrack</strong> untuk melanjutkan.
+    </p>
+  </section>
+</main>
+{% endblock %}

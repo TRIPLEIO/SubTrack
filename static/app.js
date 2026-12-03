@@ -118,6 +118,136 @@
   }
 
   initMoney();
+  initNotificationBulkActions();
+
+  function initNotificationBulkActions() {
+    var listEl = $('notif-list');
+    var toolbar = $('notif-bulk-toolbar');
+    var selectAll = $('select-all-notifications');
+    var countBadge = $('notif-selected-count');
+    var dismissBtn = $('notif-dismiss-selected');
+    var emptyEl = $('notif-empty');
+    if (!listEl || !toolbar || !selectAll) return;
+
+    function getCheckboxes() {
+      return Array.prototype.slice.call(listEl.querySelectorAll('.notification-checkbox'));
+    }
+
+    function getSelectedIds() {
+      return getCheckboxes()
+        .filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return parseInt(cb.getAttribute('data-notification-id'), 10); })
+        .filter(function (id) { return !isNaN(id) && id > 0; });
+    }
+
+    function syncBulkState() {
+      var boxes = getCheckboxes();
+      var total = boxes.length;
+      var checked = boxes.filter(function (cb) { return cb.checked; }).length;
+
+      toolbar.hidden = total === 0;
+      if (emptyEl) emptyEl.hidden = total > 0;
+
+      selectAll.disabled = total === 0;
+      selectAll.checked = total > 0 && checked === total;
+      selectAll.indeterminate = checked > 0 && checked < total;
+
+      if (countBadge) countBadge.textContent = checked + ' selected';
+      if (dismissBtn) dismissBtn.disabled = checked === 0;
+    }
+
+    function removeItemsSmoothly(ids) {
+      var idSet = {};
+      ids.forEach(function (id) { idSet[String(id)] = true; });
+      var targets = [];
+      getCheckboxes().forEach(function (cb) {
+        var id = cb.getAttribute('data-notification-id');
+        if (idSet[id]) {
+          var item = cb.closest('.notif-item');
+          if (item) {
+            item.classList.add('is-removing');
+            targets.push(item);
+          }
+        }
+      });
+
+      setTimeout(function () {
+        targets.forEach(function (item) {
+          var groupBody = item.parentNode;
+          if (groupBody) groupBody.removeChild(item);
+          if (groupBody && !groupBody.querySelector('.notif-item')) {
+            var group = groupBody.closest('.notif-group');
+            if (group && group.parentNode) group.parentNode.removeChild(group);
+          }
+        });
+
+        // Update remaining group counts & unread badge
+        Array.prototype.forEach.call(listEl.querySelectorAll('.notif-group'), function (group) {
+          var countEl = group.querySelector('.notif-group__count');
+          if (countEl) countEl.textContent = String(group.querySelectorAll('.notif-item').length);
+        });
+        var badge = $('notif-badge');
+        if (badge) {
+          var unread = listEl.querySelectorAll('.notif-item.is-unread').length;
+          badge.textContent = String(unread);
+          badge.hidden = unread === 0;
+        }
+        syncBulkState();
+      }, 180);
+    }
+
+    function dismissSelected() {
+      var ids = getSelectedIds();
+      if (!ids.length) return;
+      if (dismissBtn) dismissBtn.disabled = true;
+
+      fetch('/api/notifications/bulk-dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: ids })
+      })
+        .then(function (r) {
+          return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+        })
+        .then(function (res) {
+          if (!res.ok || !res.data || !res.data.success) {
+            throw new Error((res.data && res.data.error) || 'Request failed');
+          }
+          removeItemsSmoothly(ids);
+          if (window.stNotifications && window.stNotifications.syncLocal) {
+            window.stNotifications.syncLocal(ids);
+          }
+          if (window.stUI && window.stUI.toast) {
+            window.stUI.toast('Dismissed ' + res.data.updated_count + ' notification(s)');
+          }
+        })
+        .catch(function (err) {
+          syncBulkState();
+          if (window.stUI && window.stUI.toast) {
+            window.stUI.toast(err.message || 'Bulk dismiss failed', 'error');
+          }
+        });
+    }
+
+    selectAll.addEventListener('change', function () {
+      var checked = selectAll.checked;
+      getCheckboxes().forEach(function (cb) { cb.checked = checked; });
+      syncBulkState();
+    });
+
+    listEl.addEventListener('change', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('notification-checkbox')) {
+        syncBulkState();
+      }
+    });
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', dismissSelected);
+    }
+
+    window.stNotifBulk = { sync: syncBulkState };
+    syncBulkState();
+  }
 
   Array.prototype.forEach.call(document.querySelectorAll('.card__price[data-price]'), function (el) {
     var price = parseFloat(el.getAttribute('data-price')) || 0;

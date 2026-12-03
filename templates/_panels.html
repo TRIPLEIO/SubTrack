@@ -68,9 +68,9 @@
         {{ icon('shield', 16) }}
         <span><strong>Locked in Guest Mode:</strong> Sign-in required for Google Calendar sync.</span>
       </div>
-      <button type="button" class="btn btn--secondary btn--sm" disabled aria-disabled="true">
-        Sync Google Calendar (Sign-in required)
-      </button>
+      <a href="{{ url_for('connect_calendar') }}" class="btn btn--primary btn--sm" id="guest-sync-signin-btn">
+        Sign in with Google to Sync
+      </a>
       {% endif %}
     </section>
   </div>
@@ -95,6 +95,17 @@
         <span>Desktop notifications</span>
       </label>
       <button type="button" class="notif-link" id="notif-mark-all">Mark all read</button>
+    </div>
+
+    <div class="notif-toolbar" id="notif-bulk-toolbar" hidden>
+      <label class="notif-select-all" for="select-all-notifications">
+        <input type="checkbox" id="select-all-notifications">
+        <span>Select All</span>
+        <span class="notif-selected-badge" id="notif-selected-count">0 selected</span>
+      </label>
+      <div class="notif-bulk-actions">
+        <button type="button" class="notif-bulk-btn" id="notif-dismiss-selected" disabled>Dismiss Selected</button>
+      </div>
     </div>
 
     <div class="notif-list" id="notif-list"></div>

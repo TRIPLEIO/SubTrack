@@ -443,4 +443,6 @@
 
   wireBatchForm('batch-archive-form', 'Archive selected?', '{n} subscriptions will be moved to History.', 'Archive', 'primary', 'Moved to History');
   wireBatchForm('batch-delete-form', 'Move selected to Trash?', '{n} subscriptions will be moved to Trash for 30 days.', 'Move to Trash', 'danger', 'Moved to Trash');
+  wireBatchForm('batch-trash-restore-form', 'Pulihkan item terpilih?', '{n} langganan akan dipulihkan dari Sampah.', 'Ya, pulihkan', 'primary', 'Langganan dipulihkan');
+  wireBatchForm('batch-history-restore-form', 'Aktifkan kembali terpilih?', '{n} langganan akan dikembalikan ke daftar aktif.', 'Ya, aktifkan', 'primary', 'Langganan diaktifkan kembali');
 })();
