@@ -66,6 +66,15 @@
     <p class="summary__empty-meta">Rp 0 / tahun • 0 langganan aktif</p>
     {% endif %}
   </section>
+  <!-- Info Akun & Status Sinkronisasi -->
+{% if current_user %}
+<div class="info" style="margin-bottom: 14px; justify-content: space-between;">
+  <span style="display: inline-flex; align-items: center; gap: 8px;">
+    {{ icon('calendar-check', 16) }} {{ current_user.name }} &middot; Calendar aktif
+  </span>
+  <a href="{{ url_for('logout') }}" style="font-weight: 500; text-decoration: underline;">Keluar</a>
+</div>
+{% endif %}
 
   {% if subscriptions %}
 
