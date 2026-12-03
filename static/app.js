@@ -21,13 +21,13 @@
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function rupiah(n) { return 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function group(intStr) { return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-  // Tampilan di kartu: Rp 59.000 | US$ 9,99 (",00" dibuang kalau bulat)
+  // Tampilan seragam dalam Rupiah: Rp 59.000 | Rp 181.000
   function formatMoney(n, code) {
-    var c = CURRENCIES[code] || CURRENCIES.IDR;
-    var parts = Math.abs(n).toFixed(c.dec).split('.');
-    var dec = /^0*$/.test(parts[1] || '') ? '' : ',' + parts[1];
-    return (n < 0 ? '-' : '') + c.sym + ' ' + group(parts[0]) + dec;
+    var c = CURRENCIES[(code || 'IDR').toUpperCase()] || CURRENCIES.IDR;
+    var idrVal = Math.round((parseFloat(n) || 0) * c.rate);
+    return (idrVal < 0 ? '-' : '') + 'Rp ' + group(String(Math.abs(idrVal)));
   }
+  window.stFormatMoney = formatMoney;
 
   /* ---------- Form: input harga berformat 1.000.000,00 + pilihan mata uang ---------- */
   function initMoney() {
@@ -118,6 +118,12 @@
   }
 
   initMoney();
+
+  Array.prototype.forEach.call(document.querySelectorAll('.card__price[data-price]'), function (el) {
+    var price = parseFloat(el.getAttribute('data-price')) || 0;
+    var code = el.getAttribute('data-currency') || 'IDR';
+    el.textContent = formatMoney(price, code);
+  });
 
   /* ---------- Dashboard ---------- */
   var totalMonthlyEl = $('total-monthly');

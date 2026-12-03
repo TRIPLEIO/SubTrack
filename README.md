@@ -154,3 +154,19 @@ tidak menemukan hasil (muncul pesan "Tidak ada langganan yang cocok").
 3. Setelah fitur jalan di lokal, buka **Pull Request** ke `main`.
 4. Anggota lain melakukan **code review** dan **approve** sebelum di-merge.
 5. Perbaikan setelah merge dilakukan lewat branch kecil `fix/...` atau `docs/...`.
+
+---
+
+## Google OAuth 2.0 Setup (Optional — for Google Calendar Sync)
+
+Guest Mode works **100% offline/locally** without any Google credentials. To unlock **Signed-In Mode** and **Google Calendar Sync** (`https://www.googleapis.com/auth/calendar.events`):
+
+1. Open **Google Cloud Console** and enable the **Google Calendar API**.
+2. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID** and choose **Web application**.
+3. Under **Authorized redirect URIs**, add:
+   `http://127.0.0.1:5000/auth/google/callback`
+4. Under **OAuth consent screen → Test users**, add your Google email while the app is in **Testing** mode.
+5. Copy `.env.example` to `.env` and fill in:
+   - `GOOGLE_CLIENT_ID`
+   - `GOOGLE_CLIENT_SECRET`
+   - `GOOGLE_REDIRECT_URI=http://127.0.0.1:5000/auth/google/callback`

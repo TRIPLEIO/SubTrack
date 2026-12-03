@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F6F8F7">
   <title>{% block title %}SubTrack{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('subtrack-theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var a = localStorage.getItem('subtrack-accent');
+        document.documentElement.setAttribute('data-accent', /^(blue|pink|yellow)$/.test(a || '') ? a : 'blue');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +25,10 @@
   <div class="app">
     {% block content %}{% endblock %}
   </div>
+  {% include "_panels.html" %}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
-  <script src="{{ url_for('static', filename='fx.js') }}"></script>            
+  <script src="{{ url_for('static', filename='fx.js') }}"></script>
+  <script src="{{ url_for('static', filename='widgets.js') }}"></script>
+  <script src="{{ url_for('static', filename='notifications.js') }}"></script>
 </body>
 </html>
