@@ -43,12 +43,18 @@ CURRENCY_SYMBOLS = {
 def inject_auth_state():
     """Menyediakan variabel auth_state untuk seluruh template V3."""
     user = gcal.get_current_user()
+<<<<<<< HEAD
     signed_in = gcal.is_connected() and bool(user)
     is_guest = gcal.is_guest() if hasattr(gcal, "is_guest") else (bool(session.get("is_guest")) and not signed_in)
     return {
         "auth_state": {
             "signed_in": signed_in,
             "is_guest": is_guest,
+=======
+    return {
+        "auth_state": {
+            "signed_in": bool(user),
+>>>>>>> origin/main
             "oauth_configured": gcal.is_configured(),
             "user": user,
         }
@@ -97,6 +103,7 @@ def auth_google_login():
     return redirect(url_for("connect_calendar"))
 
 
+<<<<<<< HEAD
 @app.route("/auth/guest", methods=["POST"])
 def auth_guest():
     gcal.set_guest_session()
@@ -105,6 +112,8 @@ def auth_guest():
     return redirect(url_for("index"))
 
 
+=======
+>>>>>>> origin/main
 @app.route("/auth/logout-post", methods=["POST"])
 def auth_logout():
     gcal.logout()
@@ -158,7 +167,10 @@ def connect_calendar():
 
 @app.route("/oauth2callback")
 def oauth2callback():
+<<<<<<< HEAD
     was_guest = bool(session.get("is_guest"))
+=======
+>>>>>>> origin/main
     redirect_uri = url_for("oauth2callback", _external=True)
     gcal.save_token_from_callback(
         request.url,
@@ -166,6 +178,7 @@ def oauth2callback():
         session.get("oauth_state"),
         session.get("code_verifier"),
     )
+<<<<<<< HEAD
     if was_guest:
         new_user = gcal.get_current_user()
         guest_email = getattr(gcal, "GUEST_USER", {}).get("email", "guest@subtrack.local")
@@ -184,6 +197,8 @@ def oauth2callback():
                     (guest_email,),
                 )
                 conn.commit()
+=======
+>>>>>>> origin/main
     return redirect(url_for("index"))
 
 
@@ -342,6 +357,7 @@ def history_restore(sub_id):
     return redirect(url_for("history"))
 
 
+<<<<<<< HEAD
 @app.route("/history/batch-restore", methods=["POST"])
 @login_required
 def history_batch_restore():
@@ -352,6 +368,8 @@ def history_batch_restore():
     return redirect(url_for("history"))
 
 
+=======
+>>>>>>> origin/main
 @app.route("/trash")
 @login_required
 def trash():
@@ -381,6 +399,7 @@ def trash():
 def trash_restore(sub_id):
     user_email = gcal.get_current_user()["email"]
     db.restore_from_trash(sub_id, user_email)
+<<<<<<< HEAD
     return redirect(url_for("trash"))
 
 
@@ -391,6 +410,8 @@ def trash_batch_restore():
     for raw_id in request.form.getlist("ids"):
         if raw_id.isdigit():
             db.restore_from_trash(int(raw_id), user_email)
+=======
+>>>>>>> origin/main
     return redirect(url_for("trash"))
 
 
@@ -410,6 +431,7 @@ def trash_empty():
     return redirect(url_for("trash"))
 
 
+<<<<<<< HEAD
 @app.route("/api/calendar/sync", methods=["POST"])
 @login_required
 def api_calendar_sync():
@@ -462,6 +484,8 @@ def api_calendar_sync():
     return jsonify({"ok": True, "synced": synced, "total": len(subs)})
 
 
+=======
+>>>>>>> origin/main
 @app.route("/api/subscriptions", methods=["GET"])
 @login_required
 def api_get_subscriptions():
@@ -510,6 +534,7 @@ def api_export_report():
         mimetype="application/json",
         headers={"Content-Disposition": "attachment; filename=subtrack-report.json"},
     )
+<<<<<<< HEAD
 
 
 def _parse_notification_ids(payload):
@@ -573,6 +598,8 @@ def api_notifications_bulk_dismiss():
     user_email = gcal.get_current_user()["email"]
     updated = db.dismiss_notifications_bulk(ids, user_email)
     return jsonify({"success": True, "updated_count": updated})
+=======
+>>>>>>> origin/main
 
 
 if __name__ == "__main__":

@@ -68,6 +68,7 @@
   </section>
   <!-- Info Akun & Status Sinkronisasi -->
 {% if current_user %}
+<<<<<<< HEAD
   {% if auth_state.is_guest %}
   <div class="info guest-banner" style="margin-bottom: 14px; justify-content: space-between;">
     <span class="guest-banner__text">
@@ -84,6 +85,14 @@
     <a href="{{ url_for('logout') }}" style="font-weight: 500; text-decoration: underline;">Keluar</a>
   </div>
   {% endif %}
+=======
+<div class="info" style="margin-bottom: 14px; justify-content: space-between;">
+  <span style="display: inline-flex; align-items: center; gap: 8px;">
+    {{ icon('calendar-check', 16) }} {{ current_user.name }} &middot; Calendar aktif
+  </span>
+  <a href="{{ url_for('logout') }}" style="font-weight: 500; text-decoration: underline;">Keluar</a>
+</div>
+>>>>>>> origin/main
 {% endif %}
 
   {% if subscriptions %}
