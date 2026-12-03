@@ -43,9 +43,12 @@ CURRENCY_SYMBOLS = {
 def inject_auth_state():
     """Menyediakan variabel auth_state untuk seluruh template V3."""
     user = gcal.get_current_user()
+    signed_in = gcal.is_connected() and bool(user)
+    is_guest = gcal.is_guest() if hasattr(gcal, "is_guest") else (bool(session.get("is_guest")) and not signed_in)
     return {
         "auth_state": {
-            "signed_in": bool(user),
+            "signed_in": signed_in,
+            "is_guest": is_guest,
             "oauth_configured": gcal.is_configured(),
             "user": user,
         }
@@ -92,6 +95,14 @@ def logout():
 @app.route("/auth/google/login")
 def auth_google_login():
     return redirect(url_for("connect_calendar"))
+
+
+@app.route("/auth/guest", methods=["POST"])
+def auth_guest():
+    gcal.set_guest_session()
+    if request.is_json:
+        return jsonify({"ok": True, "mode": "guest"})
+    return redirect(url_for("index"))
 
 
 @app.route("/auth/logout-post", methods=["POST"])
@@ -147,6 +158,7 @@ def connect_calendar():
 
 @app.route("/oauth2callback")
 def oauth2callback():
+    was_guest = bool(session.get("is_guest"))
     redirect_uri = url_for("oauth2callback", _external=True)
     gcal.save_token_from_callback(
         request.url,
@@ -154,6 +166,24 @@ def oauth2callback():
         session.get("oauth_state"),
         session.get("code_verifier"),
     )
+    if was_guest:
+        new_user = gcal.get_current_user()
+        guest_email = getattr(gcal, "GUEST_USER", {}).get("email", "guest@subtrack.local")
+        if new_user and new_user.get("email") and new_user["email"] != guest_email:
+            with db.get_connection() as conn:
+                conn.execute(
+                    "UPDATE subscriptions SET user_email = ? WHERE user_email = ?",
+                    (new_user["email"], guest_email),
+                )
+                conn.execute(
+                    "UPDATE OR IGNORE notifications SET user_email = ? WHERE user_email = ?",
+                    (new_user["email"], guest_email),
+                )
+                conn.execute(
+                    "DELETE FROM notifications WHERE user_email = ?",
+                    (guest_email,),
+                )
+                conn.commit()
     return redirect(url_for("index"))
 
 
@@ -312,6 +342,16 @@ def history_restore(sub_id):
     return redirect(url_for("history"))
 
 
+@app.route("/history/batch-restore", methods=["POST"])
+@login_required
+def history_batch_restore():
+    user_email = gcal.get_current_user()["email"]
+    for raw_id in request.form.getlist("ids"):
+        if raw_id.isdigit():
+            db.restore_from_history(int(raw_id), user_email)
+    return redirect(url_for("history"))
+
+
 @app.route("/trash")
 @login_required
 def trash():
@@ -344,6 +384,16 @@ def trash_restore(sub_id):
     return redirect(url_for("trash"))
 
 
+@app.route("/trash/batch-restore", methods=["POST"])
+@login_required
+def trash_batch_restore():
+    user_email = gcal.get_current_user()["email"]
+    for raw_id in request.form.getlist("ids"):
+        if raw_id.isdigit():
+            db.restore_from_trash(int(raw_id), user_email)
+    return redirect(url_for("trash"))
+
+
 @app.route("/trash/delete/<int:sub_id>", methods=["POST"])
 @login_required
 def trash_delete(sub_id):
@@ -358,6 +408,58 @@ def trash_empty():
     user_email = gcal.get_current_user()["email"]
     db.empty_trash(user_email)
     return redirect(url_for("trash"))
+
+
+@app.route("/api/calendar/sync", methods=["POST"])
+@login_required
+def api_calendar_sync():
+    if gcal.is_guest() or not gcal.is_connected():
+        return jsonify({
+            "ok": False,
+            "error": "Sign in with Google to use Google Calendar sync.",
+            "requires_google_auth": True,
+        }), 403
+    user_email = gcal.get_current_user()["email"]
+    subs = db.get_all_subscriptions(user_email)
+    synced = 0
+    for sub in subs:
+        try:
+            if sub.get("gcal_event_id"):
+                ok = gcal.update_calendar_event(
+                    sub["gcal_event_id"],
+                    sub["name"],
+                    sub["price"],
+                    sub["category"],
+                    sub["billing_cycle"],
+                    sub["next_billing_date"],
+                )
+                if ok:
+                    synced += 1
+            else:
+                evt_id = gcal.create_calendar_event(
+                    sub["name"],
+                    sub["price"],
+                    sub["category"],
+                    sub["billing_cycle"],
+                    sub["next_billing_date"],
+                )
+                if evt_id:
+                    db.update_subscription(
+                        sub["id"],
+                        user_email,
+                        sub["name"],
+                        sub["price"],
+                        sub["category"],
+                        sub["billing_cycle"],
+                        sub["next_billing_date"],
+                        evt_id,
+                        currency=sub.get("currency", "IDR"),
+                        sync_status="Synced",
+                    )
+                    synced += 1
+        except Exception:
+            pass
+    return jsonify({"ok": True, "synced": synced, "total": len(subs)})
 
 
 @app.route("/api/subscriptions", methods=["GET"])
@@ -408,6 +510,69 @@ def api_export_report():
         mimetype="application/json",
         headers={"Content-Disposition": "attachment; filename=subtrack-report.json"},
     )
+
+
+def _parse_notification_ids(payload):
+    if not isinstance(payload, dict) or "ids" not in payload:
+        return None, "Request body must be JSON with an 'ids' array."
+    raw_ids = payload.get("ids")
+    if not isinstance(raw_ids, list) or len(raw_ids) == 0:
+        return None, "'ids' must be a non-empty list of notification IDs."
+    clean_ids = []
+    seen = set()
+    for item in raw_ids:
+        if isinstance(item, bool):
+            return None, "Notification IDs must be positive integers."
+        if isinstance(item, int):
+            val = item
+        elif isinstance(item, str) and item.strip().isdigit():
+            val = int(item.strip())
+        else:
+            return None, "Notification IDs must be positive integers."
+        if val <= 0:
+            return None, "Notification IDs must be positive integers."
+        if val not in seen:
+            seen.add(val)
+            clean_ids.append(val)
+    return clean_ids, None
+
+
+@app.route("/api/notifications", methods=["GET"])
+@login_required
+def api_get_notifications():
+    user_email = gcal.get_current_user()["email"]
+    subscriptions = db.get_all_subscriptions(user_email)
+    db.sync_notifications_for_user(user_email, subscriptions)
+    notifications = db.get_notifications(user_email)
+    return jsonify({"notifications": notifications})
+
+
+@app.route("/api/notifications/read-all", methods=["POST"])
+@login_required
+def api_notifications_read_all():
+    user_email = gcal.get_current_user()["email"]
+    updated = db.mark_all_notifications_read(user_email)
+    return jsonify({"success": True, "updated_count": updated})
+
+
+@app.route("/api/notifications/<int:notif_id>/read", methods=["POST"])
+@login_required
+def api_notification_mark_read(notif_id):
+    user_email = gcal.get_current_user()["email"]
+    updated = db.mark_notification_read(notif_id, user_email)
+    return jsonify({"success": True, "updated_count": updated})
+
+
+@app.route("/api/notifications/bulk-dismiss", methods=["POST"])
+@login_required
+def api_notifications_bulk_dismiss():
+    payload = request.get_json(silent=True)
+    ids, err = _parse_notification_ids(payload)
+    if err:
+        return jsonify({"success": False, "error": err}), 400
+    user_email = gcal.get_current_user()["email"]
+    updated = db.dismiss_notifications_bulk(ids, user_email)
+    return jsonify({"success": True, "updated_count": updated})
 
 
 if __name__ == "__main__":

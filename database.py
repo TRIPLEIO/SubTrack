@@ -50,6 +50,27 @@ def init_db():
                 conn.execute(alter_sql)
             except sqlite3.OperationalError:
                 pass
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL DEFAULT '',
+                subscription_id INTEGER,
+                notif_key TEXT NOT NULL,
+                name TEXT NOT NULL,
+                price REAL NOT NULL DEFAULT 0,
+                currency TEXT NOT NULL DEFAULT 'IDR',
+                due_date TEXT NOT NULL,
+                milestone TEXT NOT NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                is_dismissed INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_email, notif_key)
+            )
+            """
+        )
 
         conn.commit()
 
@@ -306,3 +327,153 @@ def empty_trash(user_email):
             (user_email,),
         )
         conn.commit()
+
+
+NOTIFICATION_MILESTONES = (
+    (0, "due_today", "Due Today (0 days)", "Payment is due today!"),
+    (1, "day_1", "1 Day Away", "Payment is due tomorrow (1 day away)."),
+    (3, "day_3", "3 Days Away", "Payment is due in 3 days."),
+    (7, "day_7", "7 Days Away", "Payment is due in 7 days."),
+)
+
+_CURRENCY_RATES = {
+    "IDR": 1,
+    "USD": 18100,
+    "EUR": 21000,
+    "GBP": 24300,
+    "CNY": 2650,
+    "JPY": 116,
+}
+
+
+def _format_notif_idr(price, currency="IDR"):
+    code = (currency or "IDR").upper()
+    rate = _CURRENCY_RATES.get(code, 1)
+    try:
+        val = int(round(float(price) * rate))
+    except (TypeError, ValueError):
+        val = 0
+    return f"Rp {val:,}".replace(",", ".")
+
+
+def sync_notifications_for_user(user_email, subscriptions, today_date=None):
+    """Create persistent notification records for upcoming subscription milestones."""
+    today = today_date or date.today()
+    now_iso = datetime.now().isoformat(timespec="seconds")
+
+    with get_connection() as conn:
+        existing_rows = conn.execute(
+            "SELECT notif_key FROM notifications WHERE user_email = ?",
+            (user_email,),
+        ).fetchall()
+        existing = {row["notif_key"] for row in existing_rows}
+
+        for sub in subscriptions or []:
+            due_str = sub.get("next_billing_date") or ""
+            try:
+                due_d = datetime.strptime(due_str[:10], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            diff_days = (due_d - today).days
+            for m_days, m_id, m_title, m_label in NOTIFICATION_MILESTONES:
+                if diff_days != m_days:
+                    continue
+                notif_key = f"{sub['id']}:{m_id}:{due_str}"
+                if notif_key in existing:
+                    continue
+                fmt_price = _format_notif_idr(sub.get("price", 0), sub.get("currency", "IDR"))
+                message = f"{sub['name']} ({fmt_price}) — {m_label}"
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO notifications (
+                        user_email, subscription_id, notif_key, name, price,
+                        currency, due_date, milestone, title, message,
+                        is_read, is_dismissed, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)
+                    """,
+                    (
+                        user_email,
+                        sub.get("id"),
+                        notif_key,
+                        sub.get("name", ""),
+                        float(sub.get("price") or 0),
+                        sub.get("currency") or "IDR",
+                        due_str,
+                        m_id,
+                        m_title,
+                        message,
+                        now_iso,
+                    ),
+                )
+                existing.add(notif_key)
+        conn.commit()
+
+
+def get_notifications(user_email, include_dismissed=False):
+    with get_connection() as conn:
+        if include_dismissed:
+            rows = conn.execute(
+                """
+                SELECT * FROM notifications
+                WHERE user_email = ?
+                ORDER BY id DESC
+                """,
+                (user_email,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM notifications
+                WHERE user_email = ? AND is_dismissed = 0
+                ORDER BY id DESC
+                """,
+                (user_email,),
+            ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def mark_notification_read(notif_id, user_email):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE notifications
+            SET is_read = 1
+            WHERE id = ? AND user_email = ? AND is_dismissed = 0
+            """,
+            (notif_id, user_email),
+        )
+        conn.commit()
+        return cursor.rowcount
+
+
+def mark_all_notifications_read(user_email):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE notifications
+            SET is_read = 1
+            WHERE user_email = ? AND is_dismissed = 0 AND is_read = 0
+            """,
+            (user_email,),
+        )
+        conn.commit()
+        return cursor.rowcount
+
+
+def dismiss_notifications_bulk(notif_ids, user_email):
+    if not notif_ids:
+        return 0
+    placeholders = ",".join("?" for _ in notif_ids)
+    params = [user_email, *notif_ids]
+    with get_connection() as conn:
+        cursor = conn.execute(
+            f"""
+            UPDATE notifications
+            SET is_dismissed = 1, is_read = 1
+            WHERE user_email = ? AND is_dismissed = 0 AND id IN ({placeholders})
+            """,
+            params,
+        )
+        conn.commit()
+        return cursor.rowcount

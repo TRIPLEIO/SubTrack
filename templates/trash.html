@@ -36,10 +36,26 @@
     </form>
   </div>
 
-  <div class="list">
+  <div class="batch-bar" id="batch-bar" style="margin-bottom: 12px;">
+    <div class="batch-bar__left">
+      <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">Multi-Select</button>
+      <button type="button" class="chip" id="select-all-btn" hidden>Select All</button>
+    </div>
+    <div class="batch-bar__actions" id="batch-actions" hidden>
+      <span class="batch-count"><strong id="selected-count">0</strong> selected</span>
+      <form method="POST" action="{{ url_for('trash_batch_restore') }}" id="batch-trash-restore-form">
+        <button type="submit" class="chip is-active" id="batch-trash-restore-btn">Restore Selected</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="list" id="sub-list">
     {% for sub in subscriptions %}
     <article class="card card--muted">
       <div class="card__row">
+        <label class="card__select" aria-label="Select {{ sub.name }}">
+          <input type="checkbox" class="card__check" value="{{ sub.id }}">
+        </label>
         <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
         <div class="card__title">
           <h3>{{ sub.name }}</h3>

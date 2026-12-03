@@ -21,6 +21,11 @@ SCOPES = [
     "https://www.googleapis.com/auth/calendar.events",
 ]
 CREDENTIALS_FILE = "credentials.json"
+GUEST_USER = {
+    "email": "guest@subtrack.local",
+    "name": "Guest",
+    "is_guest": True,
+}
 
 
 def is_configured():
@@ -59,14 +64,29 @@ def get_credentials():
 
 
 def get_current_user():
-    """Mengembalikan info user yang sedang login {'email': ..., 'name': ...} atau None."""
-    if not get_credentials():
-        return None
-    return session.get("user")
+    """Mengembalikan info user yang sedang login {'email': ..., 'name': ...}, guest, atau None."""
+    if get_credentials():
+        user = session.get("user")
+        if user:
+            return user
+    if session.get("is_guest"):
+        return dict(GUEST_USER)
+    return None
+
+
+def is_guest():
+    return bool(session.get("is_guest")) and not is_connected()
+
+
+def set_guest_session():
+    """Mengaktifkan sesi Guest tanpa token Google OAuth."""
+    session.pop("gcal_token", None)
+    session.pop("user", None)
+    session["is_guest"] = True
 
 
 def is_connected():
-    return get_credentials() is not None
+    return not session.get("is_guest") and get_credentials() is not None
 
 
 def logout():
@@ -98,6 +118,7 @@ def save_token_from_callback(authorization_response, redirect_uri, state, code_v
         "email": user_info.get("email"),
         "name": user_info.get("name") or user_info.get("email"),
     }
+    session.pop("is_guest", None)
 
 
 def _build_event_body(name, price, category, billing_cycle, next_billing_date):
@@ -127,6 +148,8 @@ def _build_event_body(name, price, category, billing_cycle, next_billing_date):
 
 
 def create_calendar_event(name, price, category, billing_cycle, next_billing_date):
+    if session.get("is_guest"):
+        return None
     creds = get_credentials()
     if not creds:
         return None
@@ -140,6 +163,8 @@ def create_calendar_event(name, price, category, billing_cycle, next_billing_dat
 def update_calendar_event(
     event_id, name, price, category, billing_cycle, next_billing_date
 ):
+    if session.get("is_guest"):
+        return False
     creds = get_credentials()
     if not creds or not event_id:
         return False
@@ -153,6 +178,8 @@ def update_calendar_event(
 
 
 def delete_calendar_event(event_id):
+    if session.get("is_guest"):
+        return False
     creds = get_credentials()
     if not creds or not event_id:
         return False

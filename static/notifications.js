@@ -69,6 +69,8 @@
     return { alerts: existing, newlyTriggered: newlyTriggered };
   }
 
+  var serverAlerts = [];
+
   function maybeShowDesktopNotifications(items) {
     try {
       if (!items || !items.length) return;
@@ -81,8 +83,8 @@
   }
 
   function render() {
-    var alerts = loadAlerts().filter(function (a) { return !a.dismissed; });
-    var unreadCount = alerts.filter(function (a) { return !a.read; }).length;
+    var alerts = serverAlerts.filter(function (a) { return !a.is_dismissed; });
+    var unreadCount = alerts.filter(function (a) { return !a.is_read; }).length;
     var badge = $('notif-badge');
     if (badge) {
       badge.textContent = String(unreadCount);
@@ -95,7 +97,10 @@
 
     listEl.innerHTML = '';
     if (emptyEl) emptyEl.hidden = alerts.length > 0;
-    if (!alerts.length) return;
+    if (!alerts.length) {
+      if (window.stNotifBulk) window.stNotifBulk.sync();
+      return;
+    }
 
     MILESTONES.forEach(function (m) {
       var groupAlerts = alerts.filter(function (a) { return a.milestone === m.id; });
@@ -104,7 +109,7 @@
       var group = document.createElement('details');
       group.className = 'notif-group';
       group.setAttribute('data-milestone-group', m.id);
-      if (groupAlerts.some(function (a) { return !a.read; }) || m.id === 'due_today') {
+      if (groupAlerts.some(function (a) { return !a.is_read; }) || m.id === 'due_today') {
         group.open = true;
       }
 
@@ -120,34 +125,45 @@
 
       groupAlerts.forEach(function (a) {
         var card = document.createElement('div');
-        card.className = 'notif-item' + (a.read ? '' : ' is-unread');
+        card.className = 'notif-item' + (a.is_read ? '' : ' is-unread');
         card.innerHTML =
-          '<div class="notif-item__top"><strong></strong><span class="badge"></span></div>' +
+          '<div class="notif-item__top">' +
+          '<label class="notif-item__check-wrap">' +
+          '<input type="checkbox" class="notification-checkbox" data-notification-id="' + a.id + '" aria-label="Select notification">' +
+          '<strong></strong>' +
+          '</label>' +
+          '<span class="badge"></span>' +
+          '</div>' +
           '<p class="notif-item__msg"></p>' +
           '<div class="notif-item__actions">' +
-          (a.read ? '' : '<button type="button" class="notif-link" data-notif-read>Mark as read</button>') +
+          (a.is_read ? '' : '<button type="button" class="notif-link" data-notif-read>Mark as read</button>') +
           '<button type="button" class="notif-link notif-link--muted" data-notif-dismiss>Dismiss</button>' +
           '</div>';
         card.querySelector('strong').textContent = a.name;
-        card.querySelector('.badge').textContent = a.dueDate;
+        card.querySelector('.badge').textContent = a.due_date;
         card.querySelector('.notif-item__msg').textContent = a.message;
 
         var readBtn = card.querySelector('[data-notif-read]');
         if (readBtn) {
           readBtn.addEventListener('click', function () {
-            var all = loadAlerts();
-            all.forEach(function (x) { if (x.key === a.key) x.read = true; });
-            saveAlerts(all);
-            render();
+            fetch('/api/notifications/' + a.id + '/read', { method: 'POST' })
+              .then(function () {
+                a.is_read = 1;
+                render();
+              });
           });
         }
         var dismissBtn = card.querySelector('[data-notif-dismiss]');
         if (dismissBtn) {
           dismissBtn.addEventListener('click', function () {
-            var all = loadAlerts();
-            all.forEach(function (x) { if (x.key === a.key) x.dismissed = true; });
-            saveAlerts(all);
-            render();
+            fetch('/api/notifications/bulk-dismiss', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: [a.id] })
+            }).then(function () {
+              serverAlerts = serverAlerts.filter(function (x) { return x.id !== a.id; });
+              render();
+            });
           });
         }
         body.appendChild(card);
@@ -156,15 +172,18 @@
       group.appendChild(body);
       listEl.appendChild(group);
     });
+
+    if (window.stNotifBulk) window.stNotifBulk.sync();
   }
 
   var markAllBtn = $('notif-mark-all');
   if (markAllBtn) {
     markAllBtn.addEventListener('click', function () {
-      var all = loadAlerts();
-      all.forEach(function (x) { x.read = true; });
-      saveAlerts(all);
-      render();
+      fetch('/api/notifications/read-all', { method: 'POST' })
+        .then(function () {
+          serverAlerts.forEach(function (x) { x.is_read = 1; });
+          render();
+        });
     });
   }
 
@@ -212,14 +231,20 @@
 
   window.stNotifications = {
     evaluateAlerts: evaluateAlerts,
-    render: render
+    render: render,
+    syncLocal: function (removedIds) {
+      var removeSet = {};
+      (removedIds || []).forEach(function (id) { removeSet[String(id)] = true; });
+      serverAlerts = serverAlerts.filter(function (a) { return !removeSet[String(a.id)]; });
+    }
   };
 
-  fetch('/api/subscriptions')
+  fetch('/api/notifications')
     .then(function (r) { return r.json(); })
-    .then(function (subs) {
-      var res = evaluateAlerts(subs);
-      maybeShowDesktopNotifications(res.newlyTriggered);
+    .then(function (data) {
+      serverAlerts = (data && data.notifications) ? data.notifications : [];
+      var unread = serverAlerts.filter(function (a) { return !a.is_read && !a.is_dismissed; });
+      maybeShowDesktopNotifications(unread);
       render();
     })
     .catch(function () { render(); });
