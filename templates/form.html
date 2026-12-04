@@ -27,6 +27,12 @@
 
   <div class="form__fields">
 
+    {% if form_error %}
+    <div class="form-error" role="alert">
+      {{ form_error }}
+    </div>
+    {% endif %}
+
     <div class="field">
       <label for="name">{{ t.service_name }}</label>
       <input type="text" id="name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Netflix" required maxlength="80"

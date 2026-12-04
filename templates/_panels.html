@@ -18,7 +18,7 @@
     <section class="auth-card">
       <h3 class="pref-section__title">Choose Mode</h3>
       <p class="pref-section__desc">
-        Switch cleanly between offline Guest Mode and Google Signed-In Mode without losing your local subscriptions.
+        Switch between offline Guest Mode and Google Signed-In Mode. Guest subscriptions are migrated automatically when you sign in with Google.
       </p>
       <div class="auth-card__actions">
         <button type="button" class="btn btn--secondary btn--auth" id="continue-guest-btn"
@@ -32,6 +32,7 @@
         {% else %}
         <a class="btn btn--primary btn--auth btn--google" id="google-signin-btn"
            href="{{ url_for('connect_calendar') }}"
+           data-google-signin="1"
            data-oauth-configured="{{ '1' if auth_state.oauth_configured else '0' }}">
           <svg class="google-mark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z"/>
@@ -47,8 +48,8 @@
           <ol class="oauth-setup-list">
             <li>Enable <strong>Google Calendar API</strong> in Google Cloud Console.</li>
             <li>Create <strong>OAuth 2.0 Web Client</strong> credentials.</li>
-            <li>Add Redirect URI: <code>http://127.0.0.1:5000/auth/google/callback</code>.</li>
-            <li>Add your email to <strong>Test users</strong> (while in Testing mode) and set <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code> in <code>.env</code>.</li>
+            <li>Add Redirect URI: <code>http://127.0.0.1:5000/oauth2callback</code>.</li>
+            <li>Add your email to <strong>Test users</strong> (while in Testing mode) and save <code>credentials.json</code> in the project root or set <code>GOOGLE_CREDENTIALS_JSON</code>.</li>
           </ol>
         </div>
         {% endif %}
@@ -68,7 +69,9 @@
         {{ icon('shield', 16) }}
         <span><strong>Locked in Guest Mode:</strong> Sign-in required for Google Calendar sync.</span>
       </div>
-      <a href="{{ url_for('connect_calendar') }}" class="btn btn--primary btn--sm" id="guest-sync-signin-btn">
+      <a href="{{ url_for('connect_calendar') }}" class="btn btn--primary btn--sm" id="guest-sync-signin-btn"
+         data-google-signin="1"
+         data-oauth-configured="{{ '1' if auth_state.oauth_configured else '0' }}">
         Sign in with Google to Sync
       </a>
       {% endif %}
@@ -89,8 +92,8 @@
   </div>
 
   <div class="drawer__body">
-    <div class="pref-section" style="flex-direction: row; align-items: center; justify-content: space-between;">
-      <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;">
+    <div class="pref-section notif-controls">
+      <label class="notif-desktop-label">
         <input type="checkbox" id="desktop-notif-toggle">
         <span>{{ t.desktop_notif }}</span>
       </label>
@@ -101,7 +104,7 @@
       <label class="notif-select-all" for="select-all-notifications">
         <input type="checkbox" id="select-all-notifications">
         <span>{{ t.select_all }}</span>
-        <span class="notif-selected-badge" id="notif-selected-count">0 selected</span>
+        <span class="notif-selected-badge" id="notif-selected-count">0 {{ t.selected_word }}</span>
       </label>
       <div class="notif-bulk-actions">
         <button type="button" class="notif-bulk-btn" id="notif-dismiss-selected" disabled>{{ t.dismiss_selected }}</button>
@@ -192,7 +195,7 @@
     <section class="pref-section pref-privacy">
       <div class="pref-privacy__head">
         {{ icon('shield', 18) }}
-        <h3 class="pref-section__title" style="margin:0;">Privacy Policy</h3>
+        <h3 class="pref-section__title pref-privacy__title">Privacy Policy</h3>
       </div>
       <p class="pref-section__desc">
         <strong>Guest Mode (Local-Only):</strong> All subscriptions, history, trash, notifications, and preferences stay 100% local on this device with no internet connection required.<br>

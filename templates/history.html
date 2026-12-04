@@ -20,20 +20,20 @@
 
 <main class="content">
   {% if subscriptions %}
-  <div class="section-head" style="margin-top: 0;">
+  <div class="section-head section-head--flush">
     <h2>{{ t.past_subs }}</h2>
     <span>{{ subscriptions|length }} {{ t.services }}</span>
   </div>
 
-  <div class="batch-bar" id="batch-bar" style="margin-bottom: 12px;">
+  <div class="batch-bar batch-bar--spaced" id="batch-bar">
     <div class="batch-bar__left">
-      <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">Multi-Select</button>
-      <button type="button" class="chip" id="select-all-btn" hidden>Select All</button>
+      <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">{{ t.select }}</button>
+      <button type="button" class="chip" id="select-all-btn" hidden>{{ t.select_all }}</button>
     </div>
     <div class="batch-bar__actions" id="batch-actions" hidden>
-      <span class="batch-count"><strong id="selected-count">0</strong> selected</span>
+      <span class="batch-count"><strong id="selected-count">0</strong> {{ t.selected_word }}</span>
       <form method="POST" action="{{ url_for('history_batch_restore') }}" id="batch-history-restore-form">
-        <button type="submit" class="chip is-active" id="batch-history-restore-btn">Restore Selected</button>
+        <button type="submit" class="chip is-active" id="batch-history-restore-btn">{{ t.restore_selected }}</button>
       </form>
     </div>
   </div>
@@ -53,9 +53,9 @@
         <span class="card__price" data-price="{{ sub.price }}" data-currency="{{ sub.currency or 'IDR' }}">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
       </div>
       <div class="card__row card__row--foot">
-        <span class="card__due">Berakhir {{ sub.ended_label }}</span>
+        <span class="card__due">{{ t.ended_on }} {{ sub.ended_label }}</span>
         <div class="card__actions">
-          <span class="badge badge--neutral">Selesai</span>
+          <span class="badge badge--neutral">{{ t.ended_badge }}</span>
           <form method="POST" action="{{ url_for('history_restore', sub_id=sub.id) }}"
                 data-confirm="Aktifkan kembali {{ sub.name }}?"
                 data-confirm-title="Aktifkan kembali?"

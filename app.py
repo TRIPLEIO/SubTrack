@@ -115,6 +115,18 @@ TRANSLATIONS = {
         "login_desc": "Catat semua langgananmu di satu tempat. Masuk dengan Google untuk sinkronisasi otomatis ke Google Calendar, atau coba langsung dalam Mode Guest.",
         "login_guest_note": "Semua langganan & pengingat tersimpan lokal di perangkat. Sinkronisasi Google Calendar dilewati hingga kamu masuk dengan Google.",
         "login_hint": "Jika muncul peringatan Google saat login, klik Advanced → Go to SubTrack untuk melanjutkan.",
+        "select": "Pilih",
+        "reset": "Reset",
+        "archive": "Arsipkan",
+        "delete": "Hapus",
+        "restore_selected": "Pulihkan Terpilih",
+        "ended_on": "Berakhir",
+        "ended_badge": "Selesai",
+        "deleted_on": "Dihapus",
+        "trash_items_suffix": "item di Sampah",
+        "trash_notice_pre": "Item di Sampah akan otomatis terhapus permanen setelah",
+        "trash_notice_post": "hari.",
+        "selected_word": "dipilih",
     },
     "en": {
         "tagline": "Tidy subscriptions, controlled wallet.",
@@ -192,6 +204,18 @@ TRANSLATIONS = {
         "login_desc": "Track all your subscriptions in one place. Sign in with Google for automatic Google Calendar sync, or try it right away in Guest Mode.",
         "login_guest_note": "All subscriptions & reminders stay stored locally on this device. Google Calendar sync is skipped until you sign in with Google.",
         "login_hint": "If Google shows a verification warning on sign-in, click Advanced → Go to SubTrack to continue.",
+        "select": "Select",
+        "reset": "Reset",
+        "archive": "Archive",
+        "delete": "Delete",
+        "restore_selected": "Restore Selected",
+        "ended_on": "Ended",
+        "ended_badge": "Ended",
+        "deleted_on": "Deleted",
+        "trash_items_suffix": "items in Trash",
+        "trash_notice_pre": "Items in Trash are permanently deleted automatically after",
+        "trash_notice_post": "days.",
+        "selected_word": "selected",
     },
 }
 
@@ -313,14 +337,24 @@ def connect_calendar():
 
 @app.route("/oauth2callback")
 def oauth2callback():
+    if (
+        not gcal.is_configured()
+        or request.args.get("error")
+        or not request.args.get("code")
+    ):
+        return redirect(url_for("index" if gcal.get_current_user() else "login"))
     was_guest = bool(session.get("is_guest"))
     redirect_uri = url_for("oauth2callback", _external=True)
-    gcal.save_token_from_callback(
-        request.url,
-        redirect_uri,
-        session.get("oauth_state"),
-        session.get("code_verifier"),
-    )
+    try:
+        gcal.save_token_from_callback(
+            request.url,
+            redirect_uri,
+            session.get("oauth_state"),
+            session.get("code_verifier"),
+        )
+    except Exception as e:
+        print("Gagal menyelesaikan Google OAuth callback:", e)
+        return redirect(url_for("index" if gcal.get_current_user() else "login"))
     if was_guest:
         new_user = gcal.get_current_user()
         guest_email = getattr(gcal, "GUEST_USER", {}).get("email", "guest@subtrack.local")
@@ -342,25 +376,75 @@ def oauth2callback():
     return redirect(url_for("index"))
 
 
+def _parse_subscription_form(form, default_currency="IDR"):
+    name = (form.get("name") or "").strip()[:80]
+    if not name:
+        return None, "Nama layanan wajib diisi." if get_current_lang() == "id" else "Service name is required."
+
+    raw_price = (form.get("price") or "").strip().replace(",", ".")
+    try:
+        price = float(raw_price)
+    except (TypeError, ValueError):
+        return None, "Harga tidak valid." if get_current_lang() == "id" else "Invalid price."
+    if price < 0 or price != price:  # reject negative or NaN
+        return None, "Harga tidak boleh negatif." if get_current_lang() == "id" else "Price must be zero or positive."
+
+    currency = (form.get("currency") or default_currency or "IDR").strip().upper()
+    if currency not in CURRENCY_SYMBOLS:
+        currency = "IDR"
+
+    category = (form.get("category") or "Lainnya").strip()[:50] or "Lainnya"
+    billing_cycle = (form.get("billing_cycle") or "Bulanan").strip()
+    if billing_cycle not in ("Bulanan", "Tahunan", "Monthly", "Yearly"):
+        billing_cycle = "Bulanan"
+
+    next_billing_date = (form.get("next_billing_date") or "").strip()[:10]
+    try:
+        datetime.strptime(next_billing_date, "%Y-%m-%d")
+    except ValueError:
+        return None, "Tanggal tagihan tidak valid." if get_current_lang() == "id" else "Invalid billing date."
+
+    return {
+        "name": name,
+        "price": price,
+        "currency": currency,
+        "category": category,
+        "billing_cycle": billing_cycle,
+        "next_billing_date": next_billing_date,
+    }, None
+
+
+def _delete_gcal_event_best_effort(subscription):
+    if subscription and gcal.is_connected() and subscription.get("gcal_event_id"):
+        try:
+            gcal.delete_calendar_event(subscription["gcal_event_id"])
+        except Exception as e:
+            print("Gagal sync hapus ke Google Calendar:", e)
+
+
 @app.route("/add", methods=["GET", "POST"])
 @login_required
 def add():
     user_email = gcal.get_current_user()["email"]
 
     if request.method == "POST":
-        name = request.form["name"]
-        price = float(request.form["price"])
-        currency = request.form.get("currency", "IDR")
-        category = request.form["category"]
-        billing_cycle = request.form["billing_cycle"]
-        next_billing_date = request.form["next_billing_date"]
+        parsed, error = _parse_subscription_form(request.form)
+        if error:
+            return render_template("form.html", subscription=None, form_error=error), 400
+
+        name = parsed["name"]
+        price = parsed["price"]
+        currency = parsed["currency"]
+        category = parsed["category"]
+        billing_cycle = parsed["billing_cycle"]
+        next_billing_date = parsed["next_billing_date"]
 
         gcal_event_id = None
         sync_status = "Local Only"
         if gcal.is_connected():
             try:
                 gcal_event_id = gcal.create_calendar_event(
-                    name, price, category, billing_cycle, next_billing_date
+                    name, price, category, billing_cycle, next_billing_date, currency=currency
                 )
                 sync_status = "Synced" if gcal_event_id else "Sync Failed"
             except Exception as e:
@@ -392,12 +476,18 @@ def edit(sub_id):
         return "Langganan tidak ditemukan", 404
 
     if request.method == "POST":
-        name = request.form["name"]
-        price = float(request.form["price"])
-        currency = request.form.get("currency", subscription.get("currency", "IDR"))
-        category = request.form["category"]
-        billing_cycle = request.form["billing_cycle"]
-        next_billing_date = request.form["next_billing_date"]
+        parsed, error = _parse_subscription_form(
+            request.form, default_currency=subscription.get("currency", "IDR")
+        )
+        if error:
+            return render_template("form.html", subscription=subscription, form_error=error), 400
+
+        name = parsed["name"]
+        price = parsed["price"]
+        currency = parsed["currency"]
+        category = parsed["category"]
+        billing_cycle = parsed["billing_cycle"]
+        next_billing_date = parsed["next_billing_date"]
         sync_status = subscription.get("sync_status", "Local Only")
 
         if gcal.is_connected() and subscription.get("gcal_event_id"):
@@ -409,6 +499,7 @@ def edit(sub_id):
                     category,
                     billing_cycle,
                     next_billing_date,
+                    currency=currency,
                 )
                 sync_status = "Synced"
             except Exception as e:
@@ -436,6 +527,8 @@ def edit(sub_id):
 @login_required
 def archive(sub_id):
     user_email = gcal.get_current_user()["email"]
+    subscription = db.get_subscription_by_id(sub_id, user_email)
+    _delete_gcal_event_best_effort(subscription)
     db.archive_subscription(sub_id, user_email)
     return redirect(url_for("index"))
 
@@ -446,7 +539,9 @@ def batch_archive():
     user_email = gcal.get_current_user()["email"]
     for raw_id in request.form.getlist("ids"):
         if raw_id.isdigit():
-            db.archive_subscription(int(raw_id), user_email)
+            sid = int(raw_id)
+            _delete_gcal_event_best_effort(db.get_subscription_by_id(sid, user_email))
+            db.archive_subscription(sid, user_email)
     return redirect(url_for("index"))
 
 
@@ -456,7 +551,9 @@ def batch_delete():
     user_email = gcal.get_current_user()["email"]
     for raw_id in request.form.getlist("ids"):
         if raw_id.isdigit():
-            db.move_to_trash(int(raw_id), user_email)
+            sid = int(raw_id)
+            _delete_gcal_event_best_effort(db.get_subscription_by_id(sid, user_email))
+            db.move_to_trash(sid, user_email)
     return redirect(url_for("index"))
 
 
@@ -465,13 +562,7 @@ def batch_delete():
 def delete(sub_id):
     user_email = gcal.get_current_user()["email"]
     subscription = db.get_subscription_by_id(sub_id, user_email)
-
-    if subscription and gcal.is_connected() and subscription.get("gcal_event_id"):
-        try:
-            gcal.delete_calendar_event(subscription["gcal_event_id"])
-        except Exception as e:
-            print("Gagal sync hapus ke Google Calendar:", e)
-
+    _delete_gcal_event_best_effort(subscription)
     db.move_to_trash(sub_id, user_email)
     if request.form.get("next") == "history":
         return redirect(url_for("history"))
@@ -523,7 +614,9 @@ def trash():
             elapsed = 0
         days_left = max(0, db.TRASH_RETENTION_DAYS - elapsed)
         sub["days_until_purge"] = days_left
-        sub["purge_countdown"] = f"{days_left} hari lagi"
+        sub["purge_countdown"] = (
+            f"{days_left} days left" if get_current_lang() == "en" else f"{days_left} hari lagi"
+        )
     return render_template(
         "trash.html",
         subscriptions=subs,
@@ -587,6 +680,7 @@ def api_calendar_sync():
                     sub["category"],
                     sub["billing_cycle"],
                     sub["next_billing_date"],
+                    currency=sub.get("currency", "IDR"),
                 )
                 if ok:
                     synced += 1
@@ -597,6 +691,7 @@ def api_calendar_sync():
                     sub["category"],
                     sub["billing_cycle"],
                     sub["next_billing_date"],
+                    currency=sub.get("currency", "IDR"),
                 )
                 if evt_id:
                     db.update_subscription(
@@ -650,6 +745,67 @@ def api_backup():
         mimetype="application/json",
         headers={"Content-Disposition": "attachment; filename=subtrack-backup.json"},
     )
+
+
+@app.route("/api/restore", methods=["POST"])
+@login_required
+def api_restore():
+    user_email = gcal.get_current_user()["email"]
+    payload = None
+    uploaded = request.files.get("file")
+    if uploaded is not None:
+        try:
+            raw_bytes = uploaded.read(2 * 1024 * 1024)
+            payload = json.loads(raw_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return jsonify({"ok": False, "error": "Invalid JSON backup file."}), 400
+    else:
+        payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("subscriptions"), list):
+        return jsonify({"ok": False, "error": "Backup must contain a 'subscriptions' array."}), 400
+
+    cleaned = []
+    for item in payload["subscriptions"]:
+        if not isinstance(item, dict):
+            return jsonify({"ok": False, "error": "Each subscription entry must be an object."}), 400
+        name = str(item.get("name") or "").strip()[:80]
+        if not name:
+            return jsonify({"ok": False, "error": "Subscription name is required."}), 400
+        try:
+            price = float(item.get("price"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": f"Invalid price for '{name}'."}), 400
+        if price < 0 or price != price:
+            return jsonify({"ok": False, "error": f"Negative price for '{name}'."}), 400
+        due_str = str(item.get("next_billing_date") or "").strip()[:10]
+        try:
+            datetime.strptime(due_str, "%Y-%m-%d")
+        except ValueError:
+            return jsonify({"ok": False, "error": f"Invalid billing date for '{name}'."}), 400
+
+        currency = str(item.get("currency") or "IDR").strip().upper()
+        if currency not in CURRENCY_SYMBOLS:
+            currency = "IDR"
+        category = str(item.get("category") or "Lainnya").strip()[:50] or "Lainnya"
+        billing_cycle = str(item.get("billing_cycle") or "Bulanan").strip() or "Bulanan"
+        cleaned.append(
+            {
+                "name": name,
+                "price": price,
+                "currency": currency,
+                "category": category,
+                "billing_cycle": billing_cycle,
+                "next_billing_date": due_str,
+                "status": item.get("status"),
+                "ended_at": item.get("ended_at"),
+                "deleted_at": item.get("deleted_at"),
+                "previous_status": item.get("previous_status"),
+            }
+        )
+
+    count = db.restore_user_records(user_email, cleaned)
+    return jsonify({"ok": True, "count": count})
 
 
 @app.route("/api/export-report", methods=["GET"])
