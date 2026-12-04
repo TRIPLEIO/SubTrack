@@ -23,7 +23,6 @@
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function parse(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
-  function rupiah(n) { return 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function el(tag, cls) { var e = document.createElement(tag); e.className = cls; return e; }
 
   /* ---------- Popup: tutup saat klik di luar / tekan Esc ---------- */
@@ -383,7 +382,6 @@
     var currency = (node.getAttribute('data-currency') || document.documentElement.getAttribute('data-currency') || 'IDR').toUpperCase();
     var decimals = parseInt(node.getAttribute('data-decimals') || (currency === 'IDR' || currency === 'JPY' ? '0' : '2'), 10) || 0;
     var rawAttr = node.getAttribute('data-raw-amount');
-    if (rawAttr === null) rawAttr = node.getAttribute('data-raw-idr');
     var target = rawAttr !== null
       ? parseFloat(rawAttr)
       : parseFloat(node.textContent.replace(/[^\d.]/g, ''));
@@ -393,15 +391,14 @@
       if (start === null) start = t;
       var p = Math.min((t - start) / 600, 1);
       var val = target * (1 - Math.pow(1 - p, 3));
-      if (digitsNode) {
-        digitsNode.textContent = p < 1 ? fmtDigits(val, decimals, currency) : fmtDigits(target, decimals, currency);
-      } else {
-        node.textContent = p < 1 ? rupiah(val) : rupiah(target);
-      }
+      var out = p < 1 ? fmtDigits(val, decimals, currency) : fmtDigits(target, decimals, currency);
+      if (digitsNode) digitsNode.textContent = out;
+      else node.textContent = out;
       if (p < 1) requestAnimationFrame(step);
     }
-    if (digitsNode) digitsNode.textContent = fmtDigits(0, decimals, currency);
-    else node.textContent = rupiah(0);
+    var zeroOut = fmtDigits(0, decimals, currency);
+    if (digitsNode) digitsNode.textContent = zeroOut;
+    else node.textContent = zeroOut;
     requestAnimationFrame(step);
   });
 })();

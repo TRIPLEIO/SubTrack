@@ -57,6 +57,15 @@ app.config.update(
 )
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
 db.init_db()
 
 CURRENCY_SYMBOLS = {
@@ -92,7 +101,6 @@ TRANSLATIONS = {
         "service_singular": "layanan",
         "services": "layanan",
         "fx_note": "Termasuk konversi mata uang dengan kurs perkiraan.",
-        "empty_meta": "Rp 0 / tahun",
         "search_placeholder": "Cari langganan...",
         "all_categories": "Semua kategori",
         "sort_date": "Jatuh tempo terdekat",
@@ -155,7 +163,6 @@ TRANSLATIONS = {
         "notif_empty": "Tidak ada pengingat tagihan untuk hari ini, 1, 3, atau 7 hari lagi.",
         "sign_out": "Keluar",
         "calendar_active": "Sinkronisasi Google Calendar aktif",
-        "calendar_title": "Kalender bulanan",
         "guest_mode": "Mode Guest",
         "guest_banner_pre": "Tersimpan hanya di perangkat ini.",
         "guest_banner_cta": "Masuk untuk sinkronisasi dengan Google Calendar.",
@@ -195,7 +202,6 @@ TRANSLATIONS = {
         "service_singular": "service",
         "services": "services",
         "fx_note": "Includes currency conversions at estimated rates.",
-        "empty_meta": "Rp 0 a year",
         "search_placeholder": "Search subscriptions...",
         "all_categories": "All categories",
         "sort_date": "Soonest due date",
@@ -258,7 +264,6 @@ TRANSLATIONS = {
         "notif_empty": "No upcoming payment alerts for today, 1, 3, or 7 days away.",
         "sign_out": "Sign out",
         "calendar_active": "Google Calendar sync active",
-        "calendar_title": "Monthly calendar",
         "guest_mode": "Guest mode",
         "guest_banner_pre": "Saved on this device only.",
         "guest_banner_cta": "Sign in to sync with Google Calendar.",
@@ -476,11 +481,6 @@ def _format_money_parts(amount, target_currency="IDR"):
     rounded = round(abs_val, 2)
     digits = f"{rounded:,.2f}"
     return {"prefix": f"{sign}{sym}", "digits": digits, "raw": rounded, "decimals": 2, "currency": code}
-
-
-@app.template_filter("idr_parts")
-def idr_parts_filter(amount, currency="IDR"):
-    return _format_money_parts(convert_to_idr(amount, currency), "IDR")
 
 
 @app.template_filter("display_money_parts")
@@ -1297,4 +1297,5 @@ def api_notifications_bulk_dismiss():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = (os.environ.get("FLASK_DEBUG") or "").strip().lower() in ("1", "true", "yes")
+    app.run(debug=debug_mode)

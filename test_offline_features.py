@@ -3,11 +3,12 @@ Unit & integration tests untuk fitur offline-first:
 - Batch archive/delete & Selection/Reset UI
 - Offline JSON backup & restore
 - Local CSV/JSON report export
-- Preferences side panel (Light/Dark Mode, Privacy Policy) & Monthly Calendar widget
-- Server-side form validation preserving submitted values
+- Preferences side panel (Language, Display currency, Light/Dark Mode, Privacy Policy) & 30-day billing timeline
+- Server-side form validation, open-redirect guard, security headers & IDOR isolation
 Jalankan dengan: python -m unittest test_offline_features.py -v
 """
 
+from datetime import date
 import io
 import json
 import os
@@ -269,6 +270,74 @@ class TestOfflineFeatures(unittest.TestCase):
         self.assertIn('data-currency="JPY"', html_jpy)
         self.assertIn('<span class="cur-prefix">¥</span><span class="cur-digits">1,500</span>', html_jpy)
         self.assertNotIn("sub-row__orig", html_jpy)
+
+    def test_security_headers_present_on_html_and_api(self):
+        for res in (self.client.get("/"), self.client.get("/api/subscriptions")):
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(res.headers.get("X-Frame-Options"), "SAMEORIGIN")
+            self.assertEqual(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
+    def test_idor_isolation_blocks_modifying_other_users_records(self):
+        victim = "victim@example.com"
+        active_id = db.add_subscription(victim, "Victim Active", 50000, "Hiburan", "Bulanan", "2026-12-10")
+        archived_id = db.add_subscription(victim, "Victim Archived", 60000, "Musik", "Bulanan", "2026-12-11")
+        db.archive_subscription(archived_id, victim)
+        trashed_id = db.add_subscription(victim, "Victim Trashed", 70000, "Cloud", "Bulanan", "2026-12-12")
+        db.move_to_trash(trashed_id, victim)
+
+        # Create a notification owned by victim
+        db.sync_notifications_for_user(
+            victim,
+            [db.get_subscription_by_id(active_id, victim)],
+            today_date=date(2026, 12, 10),
+        )
+        victim_notifs = db.get_notifications(victim)
+        self.assertEqual(len(victim_notifs), 1)
+        victim_notif_id = victim_notifs[0]["id"]
+
+        # Attacker (self.user_email) tries every single/batch route against victim's IDs
+        self.assertEqual(self.client.get(f"/edit/{active_id}").status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                f"/edit/{active_id}",
+                data={
+                    "name": "Hacked",
+                    "price": "1",
+                    "currency": "IDR",
+                    "category": "Lainnya",
+                    "billing_cycle": "Bulanan",
+                    "next_billing_date": "2026-12-10",
+                },
+            ).status_code,
+            404,
+        )
+        self.client.post(f"/archive/{active_id}")
+        self.client.post("/batch/archive", data={"ids": [str(active_id)]})
+        self.client.post(f"/delete/{active_id}")
+        self.client.post("/batch/delete", data={"ids": [str(active_id)]})
+        self.client.post(f"/history/restore/{archived_id}")
+        self.client.post("/history/batch-restore", data={"ids": [str(archived_id)]})
+        self.client.post(f"/trash/restore/{trashed_id}")
+        self.client.post("/trash/batch-restore", data={"ids": [str(trashed_id)]})
+        self.client.post(f"/trash/delete/{trashed_id}")
+        self.client.post("/trash/empty")
+        res_read = self.client.post(f"/api/notifications/{victim_notif_id}/read")
+        self.assertEqual(res_read.get_json()["updated_count"], 0)
+        res_dismiss = self.client.post("/api/notifications/bulk-dismiss", json={"ids": [victim_notif_id]})
+        self.assertEqual(res_dismiss.get_json()["updated_count"], 0)
+
+        # Confirm all victim records and notifications remain untouched
+        v_active = db.get_subscription_by_id(active_id, victim)
+        self.assertIsNotNone(v_active)
+        self.assertEqual(v_active["name"], "Victim Active")
+        self.assertEqual(v_active["status"], "active")
+        self.assertEqual(db.get_subscription_by_id(archived_id, victim)["status"], "archived")
+        self.assertEqual(db.get_subscription_by_id(trashed_id, victim)["status"], "trashed")
+        v_notifs_after = db.get_notifications(victim)
+        self.assertEqual(len(v_notifs_after), 1)
+        self.assertEqual(v_notifs_after[0]["is_read"], 0)
+        self.assertEqual(v_notifs_after[0]["is_dismissed"], 0)
 
 
 if __name__ == "__main__":

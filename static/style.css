@@ -131,9 +131,9 @@ input, textarea { caret-color: var(--text); }
 .mascot-btn.is-bouncing .mascot-svg { animation: mascot-hop .42s var(--ease-out); }
 
 .brand-mark { display: block; flex-shrink: 0; }
-.brand-mark__tile { fill: var(--mark-bg, #141821); stroke: var(--mark-border, transparent); stroke-width: 1; }
+.brand-mark__tile { fill: var(--mark-bg, #16181D); stroke: var(--mark-border, transparent); stroke-width: 1; }
 .brand-mark__bar { fill: var(--mark-fg, #FFFFFF); }
-.brand-mark__pulse { fill: var(--accent, #D8E85A); }
+.brand-mark__pulse { fill: var(--signal, #BF351A); }
 
 @keyframes mascot-hop {
   0% { transform: translateY(0) scale(1); }
@@ -546,13 +546,12 @@ input, textarea { caret-color: var(--text); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 0;
   margin-bottom: 10px;
   border-radius: 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border);
-  padding: 8px 0;
 }
 .notif-select-all {
   display: inline-flex;
