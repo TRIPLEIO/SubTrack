@@ -38,20 +38,185 @@ CURRENCY_SYMBOLS = {
     "JPY": "¥",
 }
 
+TRANSLATIONS = {
+    "id": {
+        "tagline": "Langganan rapi, dompet terkendali.",
+        "monthly_spending": "Total pengeluaran bulanan",
+        "per_month": "/ bln",
+        "yearly_estimate": "Estimasi per tahun:",
+        "active_subs": "Langganan aktif:",
+        "services": "layanan",
+        "fx_note": "Termasuk mata uang asing, dikonversi dengan kurs perkiraan.",
+        "empty_meta": "Rp 0 / tahun • 0 langganan aktif",
+        "search_placeholder": "Cari langganan...",
+        "all_categories": "Semua kategori",
+        "sort_date": "Jatuh tempo terdekat",
+        "sort_price_desc": "Biaya termahal",
+        "sort_price_asc": "Biaya termurah",
+        "sort_name": "Nama (A–Z)",
+        "filter_all": "Semua",
+        "filter_monthly": "Bulanan",
+        "filter_yearly": "Tahunan",
+        "due_soon": "Jatuh Tempo ≤ 3 Hari",
+        "needs_attention": "perlu perhatian",
+        "your_subs": "Langganan kamu",
+        "no_results": "Tidak ada langganan yang cocok. Coba kata kunci atau filter lain.",
+        "empty_title": "Belum ada langganan tercatat",
+        "empty_desc": "Mulai dari Spotify, Netflix, atau layanan favoritmu. Semua tagihan, satu tempat.",
+        "empty_note": "Lebih teratur, tanpa biaya tersembunyi.",
+        "add_sub": "Tambah langganan",
+        "add_first_sub": "Tambah langganan pertama",
+        "edit_sub": "Edit Langganan",
+        "form_sub": "Catat sekali. Jangan lewatkan tagihan lagi.",
+        "back": "Kembali",
+        "service_name": "Nama Layanan",
+        "price_cost": "Harga / Biaya",
+        "billing_cycle": "Siklus Tagihan",
+        "monthly": "Bulanan",
+        "yearly": "Tahunan",
+        "next_billing": "Tanggal Tagihan Berikutnya",
+        "category": "Kategori",
+        "auto_reminder": "Pengingat otomatis H-3 sebelum tagihan berikutnya.",
+        "cancel": "Batal",
+        "save": "Simpan",
+        "history_title": "Riwayat Langganan",
+        "history_sub": "Catatan langganan terdahulu yang sudah berakhir atau dihentikan.",
+        "past_subs": "Langganan Terdahulu",
+        "history_empty_title": "Belum ada riwayat langganan",
+        "history_empty_desc": "Langganan yang kamu akhiri dari dashboard akan tersimpan di sini sebagai arsip.",
+        "trash_title": "Sampah",
+        "trash_sub_pre": "Langganan yang dihapus disimpan selama",
+        "trash_sub_post": "hari sebelum dihapus permanen.",
+        "trash_empty_btn": "Kosongkan Sampah",
+        "trash_empty_title": "Sampah kosong",
+        "trash_empty_desc_pre": "Tidak ada langganan yang dihapus. Item yang kamu hapus akan muncul di sini selama",
+        "trash_empty_desc_post": "hari.",
+        "prefs_title": "Preferensi",
+        "appearance": "Tampilan",
+        "light_mode": "Mode Terang",
+        "dark_mode": "Mode Gelap",
+        "accent_color": "Warna Aksen",
+        "language": "Bahasa / Language",
+        "lang_id": "Bahasa Indonesia",
+        "lang_en": "English",
+        "notif_title": "Notifikasi Tagihan",
+        "notif_sub": "Hari Ini, H-1, H-3 & H-7",
+        "desktop_notif": "Notifikasi desktop",
+        "mark_all_read": "Tandai semua dibaca",
+        "select_all": "Pilih Semua",
+        "dismiss_selected": "Tutup Terpilih",
+        "notif_empty": "Tidak ada pengingat tagihan untuk Hari Ini, 1, 3, atau 7 hari lagi.",
+        "sign_out": "Keluar",
+        "calendar_active": "Calendar aktif",
+        "guest_mode": "Mode Guest",
+        "guest_banner_desc": "Data lokal aktif · Google Calendar sync nonaktif",
+        "sign_in_google": "Masuk dengan Google",
+        "continue_guest": "Lanjut sebagai Guest",
+        "login_desc": "Catat semua langgananmu di satu tempat. Masuk dengan Google untuk sinkronisasi otomatis ke Google Calendar, atau coba langsung dalam Mode Guest.",
+        "login_guest_note": "Semua langganan & pengingat tersimpan lokal di perangkat. Sinkronisasi Google Calendar dilewati hingga kamu masuk dengan Google.",
+        "login_hint": "Jika muncul peringatan Google saat login, klik Advanced → Go to SubTrack untuk melanjutkan.",
+    },
+    "en": {
+        "tagline": "Tidy subscriptions, controlled wallet.",
+        "monthly_spending": "Total monthly spending",
+        "per_month": "/ mo",
+        "yearly_estimate": "Yearly estimate:",
+        "active_subs": "Active subscriptions:",
+        "services": "services",
+        "fx_note": "Includes foreign currencies, converted using estimated rates.",
+        "empty_meta": "Rp 0 / year • 0 active subscriptions",
+        "search_placeholder": "Search subscriptions...",
+        "all_categories": "All categories",
+        "sort_date": "Soonest due date",
+        "sort_price_desc": "Highest cost",
+        "sort_price_asc": "Lowest cost",
+        "sort_name": "Name (A–Z)",
+        "filter_all": "All",
+        "filter_monthly": "Monthly",
+        "filter_yearly": "Yearly",
+        "due_soon": "Due ≤ 3 Days",
+        "needs_attention": "need attention",
+        "your_subs": "Your subscriptions",
+        "no_results": "No matching subscriptions. Try a different keyword or filter.",
+        "empty_title": "No subscriptions recorded yet",
+        "empty_desc": "Start with Spotify, Netflix, or your favorite service. All bills in one place.",
+        "empty_note": "Better organized, no hidden fees.",
+        "add_sub": "Add subscription",
+        "add_first_sub": "Add first subscription",
+        "edit_sub": "Edit Subscription",
+        "form_sub": "Log it once. Never miss a bill again.",
+        "back": "Back",
+        "service_name": "Service Name",
+        "price_cost": "Price / Cost",
+        "billing_cycle": "Billing Cycle",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "next_billing": "Next Billing Date",
+        "category": "Category",
+        "auto_reminder": "Automatic reminder 3 days before the next due date.",
+        "cancel": "Cancel",
+        "save": "Save",
+        "history_title": "Subscription History",
+        "history_sub": "Record of past subscriptions that have ended or been stopped.",
+        "past_subs": "Past Subscriptions",
+        "history_empty_title": "No subscription history yet",
+        "history_empty_desc": "Subscriptions you end from the dashboard are archived here.",
+        "trash_title": "Trash",
+        "trash_sub_pre": "Deleted subscriptions are kept for",
+        "trash_sub_post": "days before permanent deletion.",
+        "trash_empty_btn": "Empty Trash",
+        "trash_empty_title": "Trash is empty",
+        "trash_empty_desc_pre": "No deleted subscriptions. Deleted items appear here for",
+        "trash_empty_desc_post": "days.",
+        "prefs_title": "Preferences",
+        "appearance": "Appearance",
+        "light_mode": "Light Mode",
+        "dark_mode": "Dark Mode",
+        "accent_color": "Accent Color",
+        "language": "Language / Bahasa",
+        "lang_id": "Bahasa Indonesia",
+        "lang_en": "English",
+        "notif_title": "Payment Notifications",
+        "notif_sub": "Due Today, 1 Day, 3 Days & 7 Days Away",
+        "desktop_notif": "Desktop notifications",
+        "mark_all_read": "Mark all read",
+        "select_all": "Select All",
+        "dismiss_selected": "Dismiss Selected",
+        "notif_empty": "No upcoming payment alerts for Today, 1, 3, or 7 days away.",
+        "sign_out": "Sign out",
+        "calendar_active": "Calendar active",
+        "guest_mode": "Guest Mode",
+        "guest_banner_desc": "Local storage active · Google Calendar sync off",
+        "sign_in_google": "Sign in with Google",
+        "continue_guest": "Continue as Guest",
+        "login_desc": "Track all your subscriptions in one place. Sign in with Google for automatic Google Calendar sync, or try it right away in Guest Mode.",
+        "login_guest_note": "All subscriptions & reminders stay stored locally on this device. Google Calendar sync is skipped until you sign in with Google.",
+        "login_hint": "If Google shows a verification warning on sign-in, click Advanced → Go to SubTrack to continue.",
+    },
+}
+
+
+def get_current_lang():
+    lang = session.get("lang", "id")
+    return lang if lang in TRANSLATIONS else "id"
+
 
 @app.context_processor
 def inject_auth_state():
-    """Menyediakan variabel auth_state untuk seluruh template V3."""
+    """Menyediakan variabel auth_state dan terjemahan (lang, t) untuk seluruh template V3."""
     user = gcal.get_current_user()
     signed_in = gcal.is_connected() and bool(user)
     is_guest = gcal.is_guest() if hasattr(gcal, "is_guest") else (bool(session.get("is_guest")) and not signed_in)
+    lang = get_current_lang()
     return {
         "auth_state": {
             "signed_in": signed_in,
             "is_guest": is_guest,
             "oauth_configured": gcal.is_configured(),
             "user": user,
-        }
+        },
+        "lang": lang,
+        "t": TRANSLATIONS[lang],
     }
 
 
@@ -73,6 +238,8 @@ def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not gcal.get_current_user():
+            if request.path.startswith("/api/"):
+                return jsonify({"ok": False, "error": "Authentication required"}), 401
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
@@ -85,16 +252,10 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
-@app.route("/auth/logout", methods=["POST", "GET"])
+@app.route("/logout", methods=["GET", "POST"])
 def logout():
     gcal.logout()
     return redirect(url_for("login"))
-
-
-@app.route("/auth/google/login")
-def auth_google_login():
-    return redirect(url_for("connect_calendar"))
 
 
 @app.route("/auth/guest", methods=["POST"])
@@ -103,12 +264,6 @@ def auth_guest():
     if request.is_json:
         return jsonify({"ok": True, "mode": "guest"})
     return redirect(url_for("index"))
-
-
-@app.route("/auth/logout-post", methods=["POST"])
-def auth_logout():
-    gcal.logout()
-    return redirect(url_for("login"))
 
 
 @app.route("/")
@@ -460,6 +615,18 @@ def api_calendar_sync():
         except Exception:
             pass
     return jsonify({"ok": True, "synced": synced, "total": len(subs)})
+
+
+@app.route("/api/language", methods=["POST"])
+def api_set_language():
+    payload = request.get_json(silent=True) or {}
+    lang = (payload.get("lang") or request.form.get("lang") or "id").lower()
+    if lang not in TRANSLATIONS:
+        return jsonify({"ok": False, "error": "Unsupported language"}), 400
+    session["lang"] = lang
+    if request.is_json:
+        return jsonify({"ok": True, "lang": lang})
+    return redirect(request.referrer or url_for("index"))
 
 
 @app.route("/api/subscriptions", methods=["GET"])

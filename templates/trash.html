@@ -7,14 +7,14 @@
 <header class="form-head">
   <div class="subpage-nav">
     <a class="back-link" href="{{ url_for('index') }}">
-      {{ icon('back', 16) }} Kembali
+      {{ icon('back', 16) }} {{ t.back }}
     </a>
-    <a class="icon-btn icon-btn--nav" href="{{ url_for('history') }}" aria-label="Riwayat langganan" title="Riwayat langganan">
+    <a class="icon-btn icon-btn--nav" href="{{ url_for('history') }}" aria-label="{{ t.history_title }}" title="{{ t.history_title }}">
       {{ icon('history', 18) }}
     </a>
   </div>
-  <h1 class="form-title">Sampah</h1>
-  <p class="form-sub">Langganan yang dihapus disimpan selama {{ retention_days }} hari sebelum dihapus permanen.</p>
+  <h1 class="form-title">{{ t.trash_title }}</h1>
+  <p class="form-sub">{{ t.trash_sub_pre }} {{ retention_days }} {{ t.trash_sub_post }}</p>
 </header>
 
 <main class="content">
@@ -32,7 +32,7 @@
           data-confirm-text="Semua {{ subscriptions|length }} langganan di Sampah akan dihapus permanen dan tidak bisa dipulihkan."
           data-confirm-ok="Kosongkan"
           data-toast="Sampah dikosongkan">
-      <button type="submit" class="link-danger">Kosongkan Sampah</button>
+      <button type="submit" class="link-danger">{{ t.trash_empty_btn }}</button>
     </form>
   </div>
 
@@ -98,8 +98,8 @@
   {% else %}
   <section class="empty">
     <div class="empty__icon">{{ icon('trash', 38) }}</div>
-    <h2>Sampah kosong</h2>
-    <p>Tidak ada langganan yang dihapus. Item yang kamu hapus akan muncul di sini selama {{ retention_days }} hari.</p>
+    <h2>{{ t.trash_empty_title }}</h2>
+    <p>{{ t.trash_empty_desc_pre }} {{ retention_days }} {{ t.trash_empty_desc_post }}</p>
   </section>
   {% endif %}
 </main>

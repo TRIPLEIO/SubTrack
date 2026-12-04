@@ -2,14 +2,28 @@
 {% block title %}SubTrack – Langganan rapi, dompet terkendali{% endblock %}
 
 {% block content %}
-{% from "_icons.html" import icon, category_icon %}
+{% from "_icons.html" import icon, category_icon, mascot %}
 
 <header class="topbar">
-  <div>
-    <h1 class="brand">SubTrack</h1>
-    <p class="tagline">Langganan rapi, dompet terkendali.</p>
+  <div class="brand-wrap">
+    <button type="button" class="mascot-btn" id="mascot-btn"
+            data-due-count="{{ due_count or 0 }}"
+            aria-label="{{ 'Status SubTrack' if lang == 'id' else 'SubTrack Status' }}"
+            title="{{ 'Klik untuk tips cepat' if lang == 'id' else 'Click for a quick tip' }}">
+      {{ mascot(34, 'alert' if due_count else 'calm') }}
+    </button>
+    <div>
+      <h1 class="brand">SubTrack</h1>
+      <p class="tagline">{{ t.tagline }}</p>
+    </div>
   </div>
   <div class="topbar__actions">
+    <button type="button" class="mode-pill" id="lang-toggle-btn"
+            data-next-lang="{{ 'en' if lang == 'id' else 'id' }}"
+            aria-label="{{ 'Switch to English' if lang == 'id' else 'Ganti ke Bahasa Indonesia' }}"
+            title="{{ 'Switch to English' if lang == 'id' else 'Ganti ke Bahasa Indonesia' }}">
+      {{ lang|upper }}
+    </button>
     <button type="button" class="mode-pill {{ 'mode-pill--google' if auth_state.signed_in else '' }}" id="open-auth-btn" aria-label="Account and Sync Mode">
       {{ 'Google' if auth_state.signed_in else 'Guest' }}
     </button>
@@ -42,28 +56,28 @@
 <main class="content" id="dashboard">
 
   <!-- Ringkasan: seluruh angka dihitung ulang oleh app.js (langganan tahunan dibagi 12) -->
-  <section class="summary" aria-label="Ringkasan pengeluaran">
+  <section class="summary" aria-label="{{ t.monthly_spending }}">
     <div class="summary__top">
-      <span class="summary__label">Total pengeluaran bulanan</span>
+      <span class="summary__label">{{ t.monthly_spending }}</span>
       <span class="summary__period" id="period">&nbsp;</span>
     </div>
     <p class="summary__amount">
-      <span id="total-monthly">Rp 0</span><span class="summary__unit"> / bln</span>
+      <span id="total-monthly">Rp 0</span><span class="summary__unit"> {{ t.per_month }}</span>
     </p>
     {% if subscriptions %}
     <div class="summary__meta">
       <div>
-        <span class="summary__meta-label">Estimasi per tahun:</span>
+        <span class="summary__meta-label">{{ t.yearly_estimate }}</span>
         <strong id="total-yearly">Rp 0</strong>
       </div>
       <div>
-        <span class="summary__meta-label">Langganan aktif:</span>
-        <strong id="total-count">{{ subscriptions|length }} layanan</strong>
+        <span class="summary__meta-label">{{ t.active_subs }}</span>
+        <strong id="total-count">{{ subscriptions|length }} {{ t.services }}</strong>
       </div>
     </div>
-    <p class="summary__note" id="fx-note" hidden>Termasuk mata uang asing, dikonversi dengan kurs perkiraan.</p>
+    <p class="summary__note" id="fx-note" hidden>{{ t.fx_note }}</p>
     {% else %}
-    <p class="summary__empty-meta">Rp 0 / tahun • 0 langganan aktif</p>
+    <p class="summary__empty-meta">{{ t.empty_meta }}</p>
     {% endif %}
   </section>
   <!-- Info Akun & Status Sinkronisasi -->
@@ -71,17 +85,17 @@
   {% if auth_state.is_guest %}
   <div class="info guest-banner" style="margin-bottom: 14px; justify-content: space-between;">
     <span class="guest-banner__text">
-      <span class="guest-badge">Guest Mode</span>
-      <span>Data lokal aktif &middot; Google Calendar sync nonaktif</span>
+      <span class="guest-badge">{{ t.guest_mode }}</span>
+      <span>{{ t.guest_banner_desc }}</span>
     </span>
-    <a href="{{ url_for('connect_calendar') }}" class="guest-banner__cta" id="guest-signin-prompt">Sign in with Google</a>
+    <a href="{{ url_for('connect_calendar') }}" class="guest-banner__cta" id="guest-signin-prompt">{{ t.sign_in_google }}</a>
   </div>
   {% else %}
   <div class="info" style="margin-bottom: 14px; justify-content: space-between;">
     <span style="display: inline-flex; align-items: center; gap: 8px;">
-      {{ icon('calendar-check', 16) }} {{ current_user.name }} &middot; Calendar aktif
+      {{ icon('calendar-check', 16) }} {{ current_user.name }} &middot; {{ t.calendar_active }}
     </span>
-    <a href="{{ url_for('logout') }}" style="font-weight: 500; text-decoration: underline;">Keluar</a>
+    <a href="{{ url_for('logout') }}" style="font-weight: 500; text-decoration: underline;">{{ t.sign_out }}</a>
   </div>
   {% endif %}
 {% endif %}
@@ -92,28 +106,28 @@
     <div class="toolbar-panel__top">
       <div class="search">
         {{ icon('search', 16) }}
-        <input type="search" id="search" placeholder="Cari langganan..." autocomplete="off" aria-label="Cari langganan">
+        <input type="search" id="search" placeholder="{{ t.search_placeholder }}" autocomplete="off" aria-label="{{ t.search_placeholder }}">
       </div>
       <div class="filters">
-        <select id="category-filter" aria-label="Filter kategori">
-          <option value="all">Semua kategori</option>
+        <select id="category-filter" aria-label="{{ t.category }}">
+          <option value="all">{{ t.all_categories }}</option>
         </select>
-        <select id="sort-filter" aria-label="Urutkan langganan">
-          <option value="date">Jatuh tempo terdekat</option>
-          <option value="price-desc">Biaya termahal</option>
-          <option value="price-asc">Biaya termurah</option>
-          <option value="name">Nama (A–Z)</option>
+        <select id="sort-filter" aria-label="Sort subscriptions">
+          <option value="date">{{ t.sort_date }}</option>
+          <option value="price-desc">{{ t.sort_price_desc }}</option>
+          <option value="price-asc">{{ t.sort_price_asc }}</option>
+          <option value="name">{{ t.sort_name }}</option>
         </select>
       </div>
     </div>
 
     <div class="toolbar-panel__row">
       <div class="chips" role="group" aria-label="Filter langganan">
-        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Semua</button>
-        <button type="button" class="chip" data-filter="monthly" aria-pressed="false">Bulanan</button>
-        <button type="button" class="chip" data-filter="yearly" aria-pressed="false">Tahunan</button>
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">{{ t.filter_all }}</button>
+        <button type="button" class="chip" data-filter="monthly" aria-pressed="false">{{ t.filter_monthly }}</button>
+        <button type="button" class="chip" data-filter="yearly" aria-pressed="false">{{ t.filter_yearly }}</button>
         <button type="button" class="chip chip--warn" id="due-chip" aria-pressed="false" hidden>
-          Jatuh Tempo ≤ 3 Hari • <span id="due-count">0</span> perlu perhatian
+          {{ t.due_soon }} • <span id="due-count">0</span> {{ t.needs_attention }}
         </button>
       </div>
 
@@ -137,8 +151,8 @@
   </section>
 
   <div class="section-head">
-    <h2>Langganan kamu</h2>
-    <span id="sort-label">Terdekat dulu</span>
+    <h2>{{ t.your_subs }}</h2>
+    <span id="sort-label">{{ t.sort_date }}</span>
   </div>
 
   <div class="list" id="sub-list">
@@ -197,15 +211,15 @@
     {% endfor %}
   </div>
 
-  <p class="no-results" id="no-results" hidden>Tidak ada langganan yang cocok. Coba kata kunci atau filter lain.</p>
+  <p class="no-results" id="no-results" hidden>{{ t.no_results }}</p>
 
   {% else %}
 
   <section class="empty">
     <div class="empty__icon">{{ icon('calendar-check', 40) }}</div>
-    <h2>Belum ada langganan tercatat</h2>
-    <p>Mulai dari Spotify, Netflix, atau layanan favoritmu. Semua tagihan, satu tempat.</p>
-    <span class="empty__note">{{ icon('check', 13) }} Lebih teratur, tanpa biaya tersembunyi.</span>
+    <h2>{{ t.empty_title }}</h2>
+    <p>{{ t.empty_desc }}</p>
+    <span class="empty__note">{{ icon('check', 13) }} {{ t.empty_note }}</span>
   </section>
 
   {% endif %}
@@ -214,7 +228,7 @@
 <div class="bottom-bar bottom-bar--compact">
   <a class="btn btn--primary btn--cta" href="{{ url_for('add') }}">
     {{ icon('plus', 18) }}
-    {% if subscriptions %}Tambah langganan{% else %}Tambah langganan pertama{% endif %}
+    {% if subscriptions %}{{ t.add_sub }}{% else %}{{ t.add_first_sub }}{% endif %}
   </a>
 </div>
 {% endblock %}

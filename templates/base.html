@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ lang or 'id' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -26,6 +26,13 @@
     {% block content %}{% endblock %}
   </div>
   {% include "_panels.html" %}
+  {% from "_icons.html" import mascot %}
+  <div class="lang-loader" id="lang-loader" role="status" aria-live="polite" hidden>
+    <div class="lang-loader__card">
+      <div class="lang-loader__mascot">{{ mascot(42, 'calm') }}</div>
+      <span class="lang-loader__text" id="lang-loader-text">{{ 'Memuat...' if lang == 'id' else 'Loading...' }}</span>
+    </div>
+  </div>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script src="{{ url_for('static', filename='fx.js') }}"></script>
   <script src="{{ url_for('static', filename='widgets.js') }}"></script>
