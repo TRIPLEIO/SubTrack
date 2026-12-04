@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ lang or 'id' }}">
+<html lang="{{ lang or 'id' }}" data-currency="{{ display_currency or 'IDR' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F4F6F8" id="meta-theme-color">
+  <meta name="theme-color" content="#F1F2EF" id="meta-theme-color">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <title>{% block title %}SubTrack{% endblock %}</title>
   <script>
@@ -13,7 +13,7 @@
         if (t === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
           var mc = document.getElementById('meta-theme-color');
-          if (mc) mc.setAttribute('content', '#12151B');
+          if (mc) mc.setAttribute('content', '#141517');
         }
         var a = localStorage.getItem('subtrack-accent');
         document.documentElement.setAttribute('data-accent', /^(blue|pink|yellow)$/.test(a || '') ? a : 'blue');

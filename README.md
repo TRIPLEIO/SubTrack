@@ -2,9 +2,7 @@
 
 > Langganan rapi, dompet terkendali.
 
-**Tugas Kelompok DDP1** — aplikasi web untuk mencatat langganan bulanan/tahunan
-(Netflix, Spotify, Canva, dll.), mengingatkan tagihan yang akan jatuh tempo, dan
-menghitung total pengeluaran langganan setiap bulan dan tahun.
+**Tugas Kelompok DDP1** — aplikasi web untuk mencatat langganan bulanan/tahunan (Netflix, Spotify, Canva, dll.), memantau jadwal tagihan lewat *timeline* 30 hari, mengingatkan tagihan yang akan jatuh tempo, serta menghitung total pengeluaran bulanan dan tahunan dalam mata uang pilihan.
 
 ---
 
@@ -15,9 +13,11 @@ menghitung total pengeluaran langganan setiap bulan dan tahun.
 - [Struktur Folder](#struktur-folder)
 - [Cara Menjalankan](#cara-menjalankan)
 - [Cara Kerja Logika Pengingat](#cara-kerja-logika-pengingat)
+- [Arsitektur Keamanan](#arsitektur-keamanan)
 - [Pengujian](#pengujian)
 - [Pembagian Tugas Tim](#pembagian-tugas-tim)
 - [Alur Kolaborasi Git](#alur-kolaborasi-git)
+- [Google OAuth 2.0 Setup](#google-oauth-20-setup-optional--for-google-calendar-sync)
 
 ---
 
@@ -25,51 +25,56 @@ menghitung total pengeluaran langganan setiap bulan dan tahun.
 
 | Fitur | Keterangan |
 |---|---|
-| **CRUD langganan** | Tambah, lihat, edit, dan hapus data langganan (nama, harga, kategori, siklus, tanggal tagihan). |
-| **Pengingat H-3** | Langganan yang jatuh tempo dalam ≤ 3 hari diberi badge otomatis: **kuning** untuk H-3/H-2, **merah** untuk H-1, hari ini, atau yang sudah terlewat. |
-| **Ringkasan biaya** | Total pengeluaran per bulan dan estimasi per tahun. Langganan tahunan otomatis dihitung rata-rata bulanannya (harga ÷ 12). |
-| **Pencarian real-time** | Cari langganan berdasarkan nama atau kategori langsung saat mengetik. |
-| **Filter** | Filter berdasarkan siklus (Semua / Bulanan / Tahunan), kategori, dan tombol "Jatuh Tempo ≤ 3 Hari". |
-| **Urutkan** | Jatuh tempo terdekat (default), biaya termahal, biaya termurah, atau nama A–Z. |
-| **API JSON** | `GET /api/subscriptions` mengembalikan data langganan beserta status pengingatnya. |
+| **CRUD langganan** | Tambah, lihat, edit, arsipkan, dan hapus data langganan (nama, harga, mata uang, kategori, siklus, tanggal tagihan). |
+| **Ringkasan pengeluaran & mata uang tampilan** | Total pengeluaran bulanan & estimasi tahunan (langganan tahunan otomatis dihitung `harga ÷ 12`). Tersedia pemilih **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) di Settings; nominal asli tetap tersimpan utuh di SQLite dan hanya menampilkan subtotal konversi bila mata uang langganan berbeda. |
+| **Timeline tagihan 30 hari** | Sumbu tanggal horizontal bulanan dengan titik proporsional biaya, batas 3 jalur vertikal + pil cluster `+N` untuk tanggal padat, navigasi antarbulan, tombol lompat ke bulan tagihan berikutnya, serta *unselect* (klik ulang / klik luar / `Esc`). |
+| **Pengingat & notifikasi** | Milestone otomatis **H-7, H-3, H-1, dan Hari Ini**, panel notifikasi berkelompok dengan *mark read*, *bulk dismiss*, dan opsi notifikasi desktop. |
+| **Pencarian, filter & sortir** | Cari real-time berdasarkan nama/kategori, filter siklus (`Semua` / `Bulanan` / `Tahunan`), filter `Jatuh Tempo ≤ 3 Hari`, kategori, dan urutan (jatuh tempo terdekat, termahal, termurah, nama A–Z). |
+| **Riwayat, Sampah & aksi massal** | Arsipkan langganan ke **History**, pindahkan ke **Trash** dengan retensi otomatis **30 hari**, pulihkan satuan/massal, atau hapus permanen. |
+| **Backup, Restore & Ekspor** | Backup/restore seluruh data lokal sebagai JSON (`GET /api/backup`, `POST /api/restore`) dan ekspor laporan ringkasan CSV/JSON (`GET /api/export-report`). |
+| **Dwibahasa & Tema** | Toggle **Bahasa Indonesia / English** (`POST /api/language`), **Light / Dark Mode**, dan 3 aksen warna (*Ink*, *Terracotta*, *Slate*). |
+| **Guest Mode & Google Calendar Sync** | **Guest Mode** berjalan 100% offline/lokal. Opsional: masuk dengan **Google OAuth 2.0** untuk sinkronisasi jadwal tagihan ke Google Calendar (`calendar.events`) dan migrasi otomatis data Guest. |
+| **API JSON** | `GET /api/subscriptions`, `GET /api/notifications`, `POST /api/display-currency`, `POST /api/language`, `POST /api/calendar/sync`, `GET /api/backup`, `POST /api/restore`, `GET /api/export-report`. |
 
 ## Teknologi
 
-- **Python 3** + **Flask**: server web dan routing
-- **SQLite**: database lokal (file `subscriptions.db`, dibuat otomatis)
-- **HTML (Jinja2), CSS, JavaScript**: tampilan dan interaksi di browser
+- **Python 3** + **Flask**: server web, routing, dan template rendering
+- **SQLite**: database lokal (file `subscriptions.db`, dibuat dan dimigrasi otomatis)
+- **Cryptography (Fernet)**: enkripsi token Google OAuth di sesi Flask
+- **Google API Client & OAuthlib**: autentikasi Google OAuth 2.0 (PKCE) & sinkronisasi Google Calendar
+- **HTML (Jinja2), CSS, JavaScript**: antarmuka datar minimalis (*zero-gradient*), responsif mobile & desktop, tanpa framework frontend eksternal
 - **Git & GitHub**: kolaborasi dengan *feature branch* dan *pull request*
 
 ## Struktur Folder
 
 ```
 tugas-kelompok-ddp1-exp/
-├── app.py                   # Routing Flask (auth/guest, CRUD, history/trash, backup/restore, API)
-├── database.py              # Koneksi SQLite, CRUD langganan, history/trash, dan notifikasi
-├── gcal_service.py          # Google OAuth 2.0, enkripsi Fernet token sesi, dan Google Calendar sync
-├── reminder.py              # Logika sisa hari, status H-3, total biaya bulanan/tahunan
-├── test_reminder.py         # Unit test untuk reminder.py
-├── test_history_trash.py    # Integration test untuk History & Trashbin (30-day retention)
-├── test_offline_features.py # Integration test untuk batch actions, backup/restore, export & UI
-├── test_auth_sync_notif.py  # Integration test untuk Guest/Google Auth, sync, Fernet & notifikasi
+├── app.py                   # Routing Flask (auth/guest, CRUD, history/trash, display currency, backup/restore, API, security headers)
+├── database.py              # Koneksi SQLite terparameterisasi, CRUD langganan, history/trash (30 hari), dan notifikasi
+├── gcal_service.py          # Google OAuth 2.0 (PKCE), enkripsi Fernet token sesi, dan Google Calendar sync
+├── reminder.py              # Logika sisa hari, status H-3, dan total biaya bulanan/tahunan
+├── test_reminder.py         # Unit test untuk reminder.py (13 test)
+├── test_history_trash.py    # Integration test untuk History & Trash (retensi 30 hari, batch restore/purge)
+├── test_offline_features.py # Integration test untuk display currency, batch actions, backup/restore, export, IDOR & security headers
+├── test_auth_sync_notif.py  # Integration test untuk Guest/Google Auth, OAuth state, Fernet token, sync & notifikasi
 ├── requirements.txt         # Daftar library Python (Flask, gunicorn, cryptography, Google API)
-├── .env.example             # Contoh konfigurasi environment variables
+├── .env.example             # Contoh konfigurasi environment variables (SECRET_KEY, FLASK_DEBUG, Google OAuth)
 ├── templates/
-│   ├── base.html            # Kerangka HTML utama & favicon
-│   ├── index.html           # Dashboard: 3-card bento KPI + filter + daftar langganan
+│   ├── base.html            # Kerangka HTML utama, theme bootstrap, data-currency, dan favicon
+│   ├── index.html           # Dashboard: hero total, timeline 30 hari, filter, dan daftar baris langganan
 │   ├── form.html            # Form tambah / edit langganan
 │   ├── login.html           # Halaman masuk (Google OAuth & Guest Mode)
 │   ├── history.html         # Arsip riwayat langganan terdahulu
 │   ├── trash.html           # Sampah (retensi 30 hari) & pemulihan
-│   ├── _panels.html         # Side drawers (Auth, Notifikasi, Preferensi, Kalender Bulanan)
+│   ├── _panels.html         # Side drawers (Account & Sync, Notifikasi, Settings: Language/Currency/Theme/Backup/Privacy)
 │   └── _icons.html          # Kumpulan ikon SVG & brand mark geometris
 └── static/
-    ├── style.css            # Gaya dasar, layout, form, dan komponen
-    ├── theme.css            # Token Light/Dark mode, aksen warna, bento KPI, drawer, dan responsif
+    ├── style.css            # Gaya struktural dasar, layout, form, dan komponen
+    ├── theme.css            # Token Light/Dark mode, aksen warna, hero summary, timeline 30 hari, drawer, dan responsif
     ├── favicon.svg          # Favicon SVG geometris 32x32
-    ├── app.js               # Kalkulasi total, format harga, search/filter/sort, bulk notifikasi
-    ├── fx.js                # Custom select/datepicker, modal konfirmasi, toast, validasi form
-    ├── widgets.js           # Drawer, tema/bahasa, kalender bulanan, multi-select, backup restore
+    ├── app.js               # Konversi & format mata uang tampilan, timeline 30 hari, search/filter/sort, bulk notifikasi
+    ├── fx.js                # Custom select/datepicker, modal konfirmasi, toast, validasi form, animasi total
+    ├── widgets.js           # Drawer, overflow menu, toggle bahasa/mata uang/tema/aksen, multi-select, backup restore
     └── notifications.js     # Polling & render notifikasi tagihan dari /api/notifications
 ```
 
@@ -99,18 +104,18 @@ tugas-kelompok-ddp1-exp/
    ```bash
    python app.py
    ```
+   Untuk mode debug saat pengembangan lokal, aktifkan secara eksplisit melalui environment variable `FLASK_DEBUG=1` (default `False`).
 
 5. Buka **http://127.0.0.1:5000** di browser.
    Database `subscriptions.db` otomatis dibuat saat aplikasi pertama kali dijalankan.
 
 ## Cara Kerja Logika Pengingat
 
-Semua perhitungan dilakukan di Python (`reminder.py`) dengan modul bawaan `datetime`,
-lalu hasilnya dikirim ke HTML oleh `app.py`.
+Perhitungan tanggal dan status dilakukan di Python (`reminder.py`) menggunakan modul bawaan `datetime`, lalu dikirim ke template dan komponen frontend.
 
 ```
 database.py ──► app.py ──► reminder.process_subscriptions() ──► index.html ──► app.js / widgets.js / fx.js / notifications.js
- (data mentah)              (tambah sisa hari, status, badge)    (tampilkan)    (search/filter/sort, drawer, notifikasi)
+ (data mentah)              (sisa hari, status, total)           (tampilkan)    (timeline 30 hari, currency, filter, notifikasi)
 ```
 
 **1. Sisa hari**: `hitung_sisa_hari()`
@@ -119,44 +124,52 @@ database.py ──► app.py ──► reminder.process_subscriptions() ──�
 sisa_hari = (tanggal_tagihan - date.today()).days
 ```
 
-**2. Status & badge**: `tentukan_status()`
+**2. Status & prioritas**: `tentukan_status()`
 
-| Sisa hari | Status | Badge |
+| Sisa hari | Status | Keterangan |
 |---|---|---|
-| < 0 | `terlewat` | 🔴 Terlewat |
-| 0 – 1 | `bahaya` | 🔴 Hari ini / H-1 |
-| 2 – 3 | `peringatan` | 🟡 H-2 / H-3 |
-| > 3 | `aman` | (tanpa badge) |
-| tanggal tidak valid | `invalid` | (ditaruh paling bawah) |
+| `< 0` | `terlewat` | Terlewat (ditandai sinyal mendesak) |
+| `0 – 1` | `bahaya` | Hari ini / H-1 |
+| `2 – 3` | `peringatan` | H-2 / H-3 |
+| `> 3` | `aman` | Normal |
+| tanggal tidak valid | `invalid` | Ditaruh paling bawah |
 
-**3. Total biaya**: `calculate_monthly_total()` & `calculate_yearly_total()`
+**3. Total biaya & konversi**:
+- Langganan bulanan: biaya per bulan = `harga`
+- Langganan tahunan: biaya per bulan = `harga ÷ 12`
+- Total tahunan = `total biaya per bulan × 12`
+- Konversi tampilan ke **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) dihitung saat render tanpa mengubah nominal asli di SQLite; langganan dalam mata uang yang sama ditampilkan persis tanpa pembulatan ulang.
 
-- Langganan bulanan: biaya per bulan = harga
-- Langganan tahunan: biaya per bulan = harga ÷ 12
-- Total tahunan = total biaya per bulan × 12
+## Arsitektur Keamanan
 
-Contoh: Netflix Rp54.000/bulan + Canva Rp1.200.000/tahun
-→ per bulan = 54.000 + 100.000 = **Rp154.000**, per tahun = **Rp1.848.000**.
+- **OAuth 2.0 PKCE & State Validation:** Callback `/oauth2callback` memverifikasi `state` secara *constant-time* (`hmac.compare_digest`), menggunakan PKCE `code_verifier`, serta meminta scope minimal (`calendar.events`, `openid`, `userinfo`).
+- **Sesi & Enkripsi Token:** Cookie sesi memakai `HttpOnly`, `SameSite=Lax`, dan `Secure` otomatis pada deployment HTTPS (`ProxyFix`). Token Google OAuth dienkripsi dengan **Fernet** sebelum disimpan ke sesi dan dibersihkan aman bila rusak/kunci berubah.
+- **Isolasi Data (Anti-IDOR):** Seluruh rute dan endpoint dilindungi `@login_required`; semua operasi baca/ubah/arsip/pulih/hapus/batch/notifikasi di `database.py` mengikat `user_email = ?` dari sesi aktif.
+- **SQLite Terparameterisasi & Validasi Input:** Seluruh query SQLite menggunakan parameter `?`, harga non-finite (`NaN`/`Inf`) dan negatif ditolak, unggahan restore dibatasi 2 MB, dan redirect Referer dijaga oleh `_safe_local_redirect`.
+- **HTTP Security Headers & Safe Defaults:** `@app.after_request` menambahkan `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, dan `Referrer-Policy: strict-origin-when-cross-origin`. `app.run` tidak meng-hardcode `debug=True`.
 
 ## Pengujian
 
-```bash
-# Unit test logika reminder (13 test: sisa hari, status H-3, total biaya, edge case)
-python -m unittest test_reminder.py -v
+Jalankan seluruh test suite (39 unit & integration tests) dan verifikasi kompilasi modul:
 
-# Simulasi dengan data dummy di terminal
+```bash
+# Seluruh unit & integration tests (39 test)
+python -m unittest discover -v
+
+# Verifikasi syntax seluruh modul Python
+python -m py_compile app.py database.py gcal_service.py reminder.py
+
+# Simulasi logika pengingat dengan data dummy di terminal
 python reminder.py
 ```
 
-Edge case yang diuji: tagihan jatuh tempo hari ini (H-0), tagihan yang sudah lewat,
-pergantian tahun, daftar langganan kosong, tanggal tidak valid, dan pencarian yang
-tidak menemukan hasil (muncul pesan "Tidak ada langganan yang cocok").
+Cakupan pengujian meliputi: logika pengingat H-3 & edge case tanggal (`test_reminder.py`), History & Trash retensi 30 hari (`test_history_trash.py`), display currency, batch actions, backup/restore JSON, ekspor CSV/JSON, proteksi open-redirect, isolasi IDOR lintas user, dan security headers (`test_offline_features.py`), serta Guest/Google OAuth, enkripsi Fernet, sinkronisasi Calendar, dan notifikasi (`test_auth_sync_notif.py`).
 
 ## Pembagian Tugas Tim
 
 | Anggota | Peran | Branch | File Utama |
 |---|---|---|---|
-| **P** | Backend & Database | `feat/backend-db` | `app.py`, `database.py`, `gcal_service.py`, `requirements.txt`, `.gitignore` |
+| **P** | Backend & Database | `feat/backend-db` | `app.py`, `database.py`, `gcal_service.py`, `requirements.txt`, `.env.example` |
 | **A** | Frontend UI (HTML/CSS) | `feat/frontend-ui` | `templates/*.html`, `static/style.css`, `static/theme.css`, `static/favicon.svg`, `static/app.js` |
 | **M** | Logic Reminder, JavaScript & Dokumentasi | `feat/reminder-logic` | `reminder.py`, `static/widgets.js`, `static/notifications.js`, `static/fx.js`, `README.md` |
 
@@ -182,9 +195,3 @@ Guest Mode works **100% offline/locally** without any Google credentials. To unl
 5. Provide your OAuth client credentials using either:
    - **Local file:** download the OAuth client JSON and save it as `credentials.json` in the project root (do not commit to Git), **or**
    - **Environment variable (cloud/production):** set `GOOGLE_CREDENTIALS_JSON` with the full OAuth client JSON string and set a strong `SECRET_KEY` (see `.env.example`).
-
----
-
-## Design / Credits
-
-Visual direction and modular bento layout rhythm inspired by RonDesignLab.

@@ -3,16 +3,10 @@
 
   var THEME_KEY = 'subtrack-theme';
   var ACCENT_KEY = 'subtrack-accent';
-  var ACTIVITY_KEY = 'subtrack-activity-log';
-  var SESSION_KEY = 'subtrack-session-logged';
   var LANG = document.documentElement.lang === 'en' ? 'en' : 'id';
-  var FULL_MONTHS = LANG === 'en'
-    ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var DISPLAY_CURRENCY = (document.documentElement.getAttribute('data-currency') || 'IDR').toUpperCase();
 
   function $(id) { return document.getElementById(id); }
-  function pad(n) { return n < 10 ? '0' + n : String(n); }
-  function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 
   function uiConfirm(opts) {
     if (window.stUI && window.stUI.confirm) return window.stUI.confirm(opts);
@@ -25,24 +19,7 @@
     if (window.stUI && window.stUI.queueToast) window.stUI.queueToast(msg, type);
   }
 
-  /* ---------- 1. Local Activity / Session Log ---------- */
-  function readActivityLog() {
-    try { return JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '{}') || {}; }
-    catch (e) { return {}; }
-  }
-  function recordTodayActivity() {
-    try {
-      if (sessionStorage.getItem(SESSION_KEY)) return;
-      sessionStorage.setItem(SESSION_KEY, '1');
-      var log = readActivityLog();
-      var key = isoDate(new Date());
-      log[key] = (log[key] || 0) + 1;
-      localStorage.setItem(ACTIVITY_KEY, JSON.stringify(log));
-    } catch (e) { /* ignore storage errors */ }
-  }
-  recordTodayActivity();
-
-  /* ---------- 2. Drawers (Preferences & Monthly Calendar) ---------- */
+  /* ---------- 1. Drawers (Auth, Notifications, Preferences) ---------- */
   var backdrop = $('drawer-backdrop');
   var activeDrawer = null;
   var closeTimer = null;
@@ -98,22 +75,83 @@
     if (e.key === 'Escape' && activeDrawer) closeDrawers();
   });
 
+  /* ---------- 2b. Popover Menus (Header Overflow & Row Actions) ---------- */
+  var activeMenu = null;
+  var activeMenuBtn = null;
+
+  function closeMenus(restoreFocus) {
+    if (!activeMenu) return;
+    activeMenu.hidden = true;
+    activeMenu.classList.remove('popover-menu--up');
+    if (activeMenuBtn) {
+      activeMenuBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && activeMenuBtn.focus) activeMenuBtn.focus();
+    }
+    activeMenu = null;
+    activeMenuBtn = null;
+  }
+
+  function openMenu(btn, menu) {
+    if (!btn || !menu) return;
+    if (activeMenu === menu) { closeMenus(false); return; }
+    closeMenus(false);
+    menu.hidden = false;
+    var rect = btn.getBoundingClientRect();
+    var need = menu.offsetHeight + 16;
+    if (window.innerHeight - rect.bottom < need && rect.top > need) {
+      menu.classList.add('popover-menu--up');
+    } else {
+      menu.classList.remove('popover-menu--up');
+    }
+    btn.setAttribute('aria-expanded', 'true');
+    activeMenu = menu;
+    activeMenuBtn = btn;
+  }
+
+  var moreMenuBtn = $('open-more-menu-btn');
+  var moreMenu = $('header-more-menu');
+  if (moreMenuBtn && moreMenu) {
+    moreMenuBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openMenu(moreMenuBtn, moreMenu);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (activeMenu && activeMenu.contains(e.target)) {
+      var menuItem = e.target.closest ? e.target.closest('.popover-menu__item') : null;
+      if (menuItem && menuItem.tagName === 'BUTTON' && menuItem.type === 'button') {
+        closeMenus(false);
+      }
+      return;
+    }
+    if (activeMenu) closeMenus(false);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && activeMenu) {
+      e.stopPropagation();
+      closeMenus(true);
+    }
+  });
+
   var prefsBtn = $('open-prefs-btn');
   var prefsPanel = $('prefs-panel');
   if (prefsBtn && prefsPanel) {
-    prefsBtn.addEventListener('click', function () { openDrawer(prefsPanel); });
+    prefsBtn.addEventListener('click', function () { closeMenus(false); openDrawer(prefsPanel); });
   }
 
   var authBtn = $('open-auth-btn');
   var authPanel = $('auth-panel');
   if (authBtn && authPanel) {
-    authBtn.addEventListener('click', function () { openDrawer(authPanel); });
+    authBtn.addEventListener('click', function () { closeMenus(false); openDrawer(authPanel); });
   }
 
   var notifBtn = $('open-notif-btn');
   var notifPanel = $('notif-panel');
   if (notifBtn && notifPanel) {
     notifBtn.addEventListener('click', function () {
+      closeMenus(false);
       if (window.stNotifications) window.stNotifications.render();
       openDrawer(notifPanel);
     });
@@ -126,7 +164,7 @@
     if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
     var metaTheme = $('meta-theme-color');
-    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#12151B' : '#F4F6F8');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#141517' : '#F1F2EF');
     try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
     themeBtns.forEach(function (btn) {
       var on = btn.getAttribute('data-theme-set') === (isDark ? 'dark' : 'light');
@@ -216,12 +254,12 @@
       var msg;
       if (due > 0) {
         msg = LANG === 'en'
-          ? (due + ' subscription(s) due within 3 days!')
-          : ('Ada ' + due + ' langganan jatuh tempo ≤ 3 hari!');
+          ? (due + (due === 1 ? ' subscription due in 3 days' : ' subscriptions due in 3 days'))
+          : ('Ada ' + due + ' langganan jatuh tempo dalam 3 hari');
       } else {
         msg = LANG === 'en'
-          ? 'All bills look tidy and under control!'
-          : 'Semua tagihan rapi dan terkendali!';
+          ? 'No urgent bills due in the next 3 days.'
+          : 'Tidak ada tagihan mendesak dalam 3 hari ke depan.';
       }
       uiToast(msg);
     });
@@ -229,7 +267,7 @@
 
   document.addEventListener('click', function (e) {
     var link = e.target && e.target.closest
-      ? e.target.closest('a.icon-btn--nav, a.icon-btn--outlined, a.back-link, a.btn--cta, a.btn-add-primary, a.utility-link, a.icon-btn--small[href]')
+      ? e.target.closest('a.icon-btn--nav, a.icon-btn--outlined, a.icon-btn--row[href], a.back-link, a.btn--cta, a.btn-header-add, a.popover-menu__item[href], a.icon-btn--small[href]')
       : null;
     if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (link.target === '_blank' || link.hasAttribute('download')) return;
@@ -254,6 +292,38 @@
       setLanguage(langToggleBtn.getAttribute('data-next-lang') || (LANG === 'id' ? 'en' : 'id'));
     });
   }
+
+  function setDisplayCurrency(code) {
+    var val = (code || 'IDR').toUpperCase();
+    if (val === DISPLAY_CURRENCY) return;
+    showTransition(LANG === 'en'
+      ? ('Switching currency to ' + val + '...')
+      : ('Mengganti mata uang ke ' + val + '...'));
+    var minDelay = new Promise(function (resolve) { setTimeout(resolve, 360); });
+    var req = fetch('/api/display-currency', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currency: val })
+    }).then(function (r) {
+      if (!r.ok) throw new Error(LANG === 'en' ? 'Failed to switch currency' : 'Gagal mengganti mata uang');
+    });
+    Promise.all([req, minDelay])
+      .then(function () { window.location.reload(); })
+      .catch(function (err) {
+        hideTransition();
+        uiToast(err.message || (LANG === 'en' ? 'Currency switch failed' : 'Gagal mengganti mata uang'), 'error');
+      });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-currency-set]'), function (btn) {
+    var code = (btn.getAttribute('data-currency-set') || '').toUpperCase();
+    var on = code === DISPLAY_CURRENCY;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.addEventListener('click', function () {
+      setDisplayCurrency(code);
+    });
+  });
 
   /* ---------- 3b. Auth Mode Switching & Google Calendar Sync ---------- */
   var guestBtn = $('continue-guest-btn');
@@ -290,9 +360,13 @@
     btn.addEventListener('click', function (e) {
       if (btn.getAttribute('data-oauth-configured') !== '1') {
         e.preventDefault();
-        uiToast(LANG === 'en'
-          ? 'Configure GOOGLE_CREDENTIALS_JSON or credentials.json to enable Google OAuth'
-          : 'Atur GOOGLE_CREDENTIALS_JSON atau credentials.json untuk mengaktifkan Google OAuth', 'error');
+        if (authPanel && (!activeDrawer || activeDrawer !== authPanel)) {
+          openDrawer(authPanel);
+        } else {
+          uiToast(LANG === 'en'
+            ? 'Configure GOOGLE_CREDENTIALS_JSON or credentials.json to enable Google OAuth'
+            : 'Atur GOOGLE_CREDENTIALS_JSON atau credentials.json untuk mengaktifkan Google OAuth', 'error');
+        }
       }
     });
   });
@@ -345,133 +419,7 @@
     });
   }
 
-  /* ---------- 5. Monthly Calendar Tracking Widget ---------- */
-  var calBtn = $('open-calendar-btn');
-  var calPanel = $('calendar-panel');
-  var calGrid = $('cal-grid');
-  var calMonthLabel = $('cal-month-label');
-  var calSessionsEl = $('cal-month-sessions');
-  var calDueEl = $('cal-month-due');
-  var calDetailEl = $('cal-day-detail');
-  var calView = new Date();
-  calView.setDate(1);
-  var calSubs = null;
-
-  function renderCalendar() {
-    if (!calGrid || !calMonthLabel) return;
-    var year = calView.getFullYear();
-    var month = calView.getMonth();
-    var prefix = year + '-' + pad(month + 1) + '-';
-    calMonthLabel.textContent = FULL_MONTHS[month] + ' ' + year;
-
-    var log = readActivityLog();
-    var monthSessions = 0;
-    Object.keys(log).forEach(function (k) {
-      if (k.indexOf(prefix) === 0) monthSessions += log[k];
-    });
-    if (calSessionsEl) calSessionsEl.textContent = String(monthSessions);
-
-    var dueByDay = {};
-    var monthDueCount = 0;
-    (calSubs || []).forEach(function (s) {
-      var d = String(s.next_billing_date || '');
-      if (d.indexOf(prefix) === 0) {
-        monthDueCount++;
-        if (!dueByDay[d]) dueByDay[d] = [];
-        dueByDay[d].push(s);
-      }
-    });
-    if (calDueEl) calDueEl.textContent = String(monthDueCount);
-
-    calGrid.innerHTML = '';
-    var firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0
-    var daysInMonth = new Date(year, month + 1, 0).getDate();
-    var todayIso = isoDate(new Date());
-
-    for (var i = 0; i < firstDow; i++) {
-      var blank = document.createElement('span');
-      blank.className = 'cal-cell cal-cell--empty';
-      calGrid.appendChild(blank);
-    }
-
-    for (var day = 1; day <= daysInMonth; day++) {
-      var key = prefix + pad(day);
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cal-cell';
-      if (key === todayIso) btn.classList.add('is-today');
-      var hasDue = !!(dueByDay[key] && dueByDay[key].length);
-      var hasAct = !!(log[key] && log[key] > 0);
-      btn.innerHTML = '<span>' + day + '</span>' +
-        '<span class="cal-dots">' +
-        (hasDue ? '<i class="cal-dot cal-dot--due"></i>' : '') +
-        (hasAct ? '<i class="cal-dot cal-dot--act"></i>' : '') +
-        '</span>';
-      (function (b, k, dues, acts) {
-        b.addEventListener('click', function () {
-          Array.prototype.forEach.call(calGrid.querySelectorAll('.cal-cell.is-sel'), function (c) {
-            c.classList.remove('is-sel');
-          });
-          b.classList.add('is-sel');
-          if (!calDetailEl) return;
-          calDetailEl.innerHTML = '';
-          var heading = document.createElement('strong');
-          heading.textContent = k;
-          calDetailEl.appendChild(heading);
-          var sessP = document.createElement('p');
-          sessP.className = 'pref-section__desc';
-          sessP.textContent = (LANG === 'en' ? 'Local sessions: ' : 'Sesi lokal: ') + acts;
-          calDetailEl.appendChild(sessP);
-          if (dues.length) {
-            var ul = document.createElement('ul');
-            ul.className = 'cal-due-list';
-            dues.forEach(function (item) {
-              var fmt = window.stFormatMoney
-                ? window.stFormatMoney(parseFloat(item.price) || 0, item.currency || 'IDR')
-                : ('Rp ' + String(Math.round(parseFloat(item.price) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-              var li = document.createElement('li');
-              li.className = 'cal-due-item';
-              var nameSpan = document.createElement('span');
-              nameSpan.textContent = item.name || '';
-              var priceStrong = document.createElement('strong');
-              priceStrong.className = 'cal-due-item__price';
-              priceStrong.textContent = fmt;
-              li.appendChild(nameSpan);
-              li.appendChild(priceStrong);
-              ul.appendChild(li);
-            });
-            calDetailEl.appendChild(ul);
-          } else {
-            var emptyP = document.createElement('p');
-            emptyP.className = 'pref-section__desc';
-            emptyP.textContent = LANG === 'en'
-              ? 'No subscriptions due on this day.'
-              : 'Tidak ada langganan jatuh tempo di hari ini.';
-            calDetailEl.appendChild(emptyP);
-          }
-        });
-      })(btn, key, dueByDay[key] || [], log[key] || 0);
-      calGrid.appendChild(btn);
-    }
-  }
-
-  if (calBtn && calPanel) {
-    calBtn.addEventListener('click', function () {
-      openDrawer(calPanel);
-      if (calSubs === null) {
-        fetch('/api/subscriptions')
-          .then(function (r) { return r.json(); })
-          .then(function (data) { calSubs = Array.isArray(data) ? data : []; renderCalendar(); })
-          .catch(function () { calSubs = []; renderCalendar(); });
-      } else {
-        renderCalendar();
-      }
-    });
-  }
-  if ($('cal-prev')) $('cal-prev').addEventListener('click', function () { calView.setMonth(calView.getMonth() - 1); renderCalendar(); });
-  if ($('cal-next')) $('cal-next').addEventListener('click', function () { calView.setMonth(calView.getMonth() + 1); renderCalendar(); });
-
-  /* ---------- 6. Selection & Reset Controls (Dashboard) ---------- */
+  /* ---------- 5. Selection & Reset Controls (Dashboard) ---------- */
   var list = $('sub-list');
   var multiToggle = $('multi-select-toggle');
   var selectAllBtn = $('select-all-btn');
@@ -514,6 +462,7 @@
       getChecks().forEach(function (c) { c.checked = false; });
     }
     updateBatchUI();
+    if (window.stSyncFilterReset) window.stSyncFilterReset();
   }
 
   multiToggle.addEventListener('click', function () { setMultiMode(!multiMode); });
@@ -536,26 +485,18 @@
 
   if (resetAllBtn) {
     resetAllBtn.addEventListener('click', function () {
-      uiConfirm({
-        title: 'Are you sure?',
-        text: 'Reset all selections, search, and active filters?',
-        ok: 'Yes, reset',
-        variant: 'primary'
-      }).then(function (yes) {
-        if (!yes) return;
-        setMultiMode(false);
-        var searchEl = $('search');
-        if (searchEl) { searchEl.value = ''; searchEl.dispatchEvent(new Event('input')); }
-        var allChip = document.querySelector('.chip[data-filter="all"]');
-        if (allChip) allChip.click();
-        var dueChip = $('due-chip');
-        if (dueChip && dueChip.classList.contains('is-active')) dueChip.click();
-        var catSel = $('category-filter');
-        if (catSel && catSel.value !== 'all') { catSel.value = 'all'; catSel.dispatchEvent(new Event('change')); }
-        var sortSel = $('sort-filter');
-        if (sortSel && sortSel.value !== 'date') { sortSel.value = 'date'; sortSel.dispatchEvent(new Event('change')); }
-        uiToast('All selections and filters reset');
-      });
+      setMultiMode(false);
+      var searchEl = $('search');
+      if (searchEl && searchEl.value) { searchEl.value = ''; searchEl.dispatchEvent(new Event('input')); }
+      var allChip = document.querySelector('.chip[data-filter="all"]');
+      if (allChip && !allChip.classList.contains('is-active')) allChip.click();
+      var dueChip = $('due-chip');
+      if (dueChip && dueChip.classList.contains('is-active')) dueChip.click();
+      var catSel = $('category-filter');
+      if (catSel && catSel.value !== 'all') { catSel.value = 'all'; catSel.dispatchEvent(new Event('change')); }
+      var sortSel = $('sort-filter');
+      if (sortSel && sortSel.value !== 'date') { sortSel.value = 'date'; sortSel.dispatchEvent(new Event('change')); }
+      if (window.stSyncFilterReset) window.stSyncFilterReset();
     });
   }
 
@@ -587,8 +528,36 @@
     });
   }
 
-  wireBatchForm('batch-archive-form', 'Archive selected?', '{n} subscriptions will be moved to History.', 'Archive', 'primary', 'Moved to History');
-  wireBatchForm('batch-delete-form', 'Move selected to Trash?', '{n} subscriptions will be moved to Trash for 30 days.', 'Move to Trash', 'danger', 'Moved to Trash');
-  wireBatchForm('batch-trash-restore-form', 'Pulihkan item terpilih?', '{n} langganan akan dipulihkan dari Sampah.', 'Ya, pulihkan', 'primary', 'Langganan dipulihkan');
-  wireBatchForm('batch-history-restore-form', 'Aktifkan kembali terpilih?', '{n} langganan akan dikembalikan ke daftar aktif.', 'Ya, aktifkan', 'primary', 'Langganan diaktifkan kembali');
+  wireBatchForm(
+    'batch-archive-form',
+    LANG === 'en' ? 'Archive selected?' : 'Arsipkan item terpilih?',
+    LANG === 'en' ? '{n} subscriptions will be moved to History.' : '{n} langganan akan dipindahkan ke Riwayat.',
+    LANG === 'en' ? 'Archive' : 'Ya, arsipkan',
+    'primary',
+    LANG === 'en' ? 'Moved to History' : 'Dipindahkan ke Riwayat'
+  );
+  wireBatchForm(
+    'batch-delete-form',
+    LANG === 'en' ? 'Move selected to Trash?' : 'Pindahkan terpilih ke Sampah?',
+    LANG === 'en' ? '{n} subscriptions will be moved to Trash for 30 days.' : '{n} langganan akan dipindahkan ke Sampah selama 30 hari.',
+    LANG === 'en' ? 'Move to Trash' : 'Ya, pindahkan',
+    'danger',
+    LANG === 'en' ? 'Moved to Trash' : 'Dipindahkan ke Sampah'
+  );
+  wireBatchForm(
+    'batch-trash-restore-form',
+    LANG === 'en' ? 'Restore selected?' : 'Pulihkan item terpilih?',
+    LANG === 'en' ? '{n} subscriptions will be restored from Trash.' : '{n} langganan akan dipulihkan dari Sampah.',
+    LANG === 'en' ? 'Restore' : 'Ya, pulihkan',
+    'primary',
+    LANG === 'en' ? 'Subscriptions restored' : 'Langganan dipulihkan'
+  );
+  wireBatchForm(
+    'batch-history-restore-form',
+    LANG === 'en' ? 'Reactivate selected?' : 'Aktifkan kembali terpilih?',
+    LANG === 'en' ? '{n} subscriptions will be restored to your active list.' : '{n} langganan akan dikembalikan ke daftar aktif.',
+    LANG === 'en' ? 'Reactivate' : 'Ya, aktifkan',
+    'primary',
+    LANG === 'en' ? 'Subscriptions reactivated' : 'Langganan diaktifkan kembali'
+  );
 })();

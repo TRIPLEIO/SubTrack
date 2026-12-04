@@ -154,11 +154,14 @@ def is_connected():
 
 
 def logout():
-    """Menghapus sesi login dan token Google user saat ini dengan mempertahankan bahasa."""
+    """Menghapus sesi login dan token Google user saat ini dengan mempertahankan bahasa & mata uang tampilan."""
     lang = session.get("lang")
+    display_currency = session.get("display_currency")
     session.clear()
     if lang:
         session["lang"] = lang
+    if display_currency:
+        session["display_currency"] = display_currency
 
 
 def get_auth_url(redirect_uri):

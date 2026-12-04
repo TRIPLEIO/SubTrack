@@ -3,11 +3,12 @@ Unit & integration tests untuk fitur offline-first:
 - Batch archive/delete & Selection/Reset UI
 - Offline JSON backup & restore
 - Local CSV/JSON report export
-- Preferences side panel (Light/Dark Mode, Privacy Policy) & Monthly Calendar widget
-- Server-side form validation preserving submitted values
+- Preferences side panel (Language, Display currency, Light/Dark Mode, Privacy Policy) & 30-day billing timeline
+- Server-side form validation, open-redirect guard, security headers & IDOR isolation
 Jalankan dengan: python -m unittest test_offline_features.py -v
 """
 
+from datetime import date
 import io
 import json
 import os
@@ -107,7 +108,7 @@ class TestOfflineFeatures(unittest.TestCase):
         self.assertEqual(len(report["subscriptions"]), 1)
         self.assertEqual(report["subscriptions"][0]["name"], "YouTube")
 
-    def test_ui_renders_controls_preferences_and_calendar(self):
+    def test_ui_renders_controls_preferences_and_timeline(self):
         db.add_subscription(
             self.user_email, "Notion", 10, "Produktivitas", "Bulanan", "2026-12-05", currency="USD"
         )
@@ -122,7 +123,221 @@ class TestOfflineFeatures(unittest.TestCase):
         self.assertIn("Light Mode", html)
         self.assertIn("Dark Mode", html)
         self.assertIn("Privacy Policy", html)
-        self.assertIn("calendar-panel", html)
+        self.assertIn("timeline-section", html)
+        self.assertIn("tl-track", html)
+        self.assertNotIn("calendar-panel", html)
+        # Server-side IDR conversion (10 USD * 18100 = 181.000) + subtle original amount
+        self.assertIn("181.000", html)
+        self.assertIn("$10.00", html)
+
+        # Login page has a non-empty heading
+        self.client.post("/logout")
+        res_login = self.client.get("/login")
+        self.assertEqual(res_login.status_code, 200)
+        login_html = res_login.data.decode("utf-8")
+        self.assertIn("Track every recurring charge.", login_html)
+
+    def test_add_validation_error_preserves_submitted_values(self):
+        res = self.client.post(
+            "/add",
+            data={
+                "name": "MyService",
+                "price": "125000",
+                "currency": "USD",
+                "category": "Cloud",
+                "billing_cycle": "Tahunan",
+                "next_billing_date": "invalid-date",
+            },
+        )
+        self.assertEqual(res.status_code, 400)
+        html = res.data.decode("utf-8")
+        self.assertIn("form-error", html)
+        self.assertIn('value="MyService"', html)
+        self.assertIn('value="125000"', html)
+        self.assertIn('action="/add"', html)
+
+    def test_non_finite_prices_rejected_in_add_and_restore(self):
+        for bad_price in ("inf", "1e309", "nan", "-5"):
+            res = self.client.post(
+                "/add",
+                data={
+                    "name": "BadPriceSub",
+                    "price": bad_price,
+                    "currency": "IDR",
+                    "category": "Cloud",
+                    "billing_cycle": "Bulanan",
+                    "next_billing_date": "2026-12-20",
+                },
+            )
+            self.assertEqual(res.status_code, 400, bad_price)
+
+        bad_backup = json.dumps(
+            {
+                "subscriptions": [
+                    {
+                        "name": "InfSub",
+                        "price": "1e309",
+                        "currency": "IDR",
+                        "category": "Cloud",
+                        "billing_cycle": "Bulanan",
+                        "next_billing_date": "2026-12-20",
+                    }
+                ]
+            }
+        ).encode("utf-8")
+        res_restore = self.client.post(
+            "/api/restore",
+            data={"file": (io.BytesIO(bad_backup), "inf.json")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(res_restore.status_code, 400)
+
+    def test_language_redirect_blocks_external_referer(self):
+        res_ext = self.client.post(
+            "/api/language",
+            data={"lang": "en"},
+            headers={"Referer": "https://evil.example/phish"},
+        )
+        self.assertEqual(res_ext.status_code, 302)
+        self.assertEqual(res_ext.headers["Location"], "/")
+
+        res_local = self.client.post(
+            "/api/language",
+            data={"lang": "id"},
+            headers={"Referer": "http://localhost/history"},
+        )
+        self.assertEqual(res_local.status_code, 302)
+        self.assertEqual(res_local.headers["Location"], "/history")
+
+    def test_display_currency_api_and_rendering(self):
+        # Invalid currency returns 400
+        res_bad = self.client.post("/api/display-currency", json={"currency": "BTC"})
+        self.assertEqual(res_bad.status_code, 400)
+
+        # Open-redirect guard on non-JSON form POST
+        res_ext = self.client.post(
+            "/api/display-currency",
+            data={"currency": "USD"},
+            headers={"Referer": "https://evil.example/phish"},
+        )
+        self.assertEqual(res_ext.status_code, 302)
+        self.assertEqual(res_ext.headers["Location"], "/")
+
+        res_local = self.client.post(
+            "/api/display-currency",
+            data={"currency": "JPY"},
+            headers={"Referer": "http://localhost/history"},
+        )
+        self.assertEqual(res_local.status_code, 302)
+        self.assertEqual(res_local.headers["Location"], "/history")
+
+        # Switch to USD via JSON API
+        res_ok = self.client.post("/api/display-currency", json={"currency": "usd"})
+        self.assertEqual(res_ok.status_code, 200)
+        self.assertEqual(res_ok.get_json(), {"ok": True, "currency": "USD"})
+
+        # Only native USD subscription: no fx-note, no original currency subtitle
+        usd_id = db.add_subscription(self.user_email, "ChatGPT", 10, "Produktivitas", "Bulanan", "2026-12-10", currency="USD")
+        html_usd_only = self.client.get("/").data.decode("utf-8")
+        self.assertIn('data-currency="USD"', html_usd_only)
+        self.assertIn('data-currency-set="USD"', html_usd_only)
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_usd_only)
+        self.assertNotIn("sub-row__orig", html_usd_only)
+        self.assertIn('id="fx-note" hidden', html_usd_only)
+
+        # Add an IDR subscription (Rp 181.000 == $10.00 at 18,100 rate): total becomes $20.00, fx-note shown, IDR orig shown
+        idr_id = db.add_subscription(self.user_email, "Spotify", 181000, "Musik", "Bulanan", "2026-12-12", currency="IDR")
+        html_mixed = self.client.get("/").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">20.00</span>', html_mixed)
+        self.assertIn('<span class="sub-row__orig">Rp 181.000</span>', html_mixed)
+        self.assertNotIn('id="fx-note" hidden', html_mixed)
+
+        # Verify History and Trash respect display currency too
+        db.archive_subscription(idr_id, self.user_email)
+        html_hist = self.client.get("/history").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_hist)
+        self.assertIn('<span class="sub-row__orig">Rp 181.000</span>', html_hist)
+
+        self.client.post(f"/delete/{usd_id}")
+        html_trash = self.client.get("/trash").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_trash)
+        self.assertNotIn("sub-row__orig", html_trash)
+
+        # Verify JPY zero-decimal comma grouping
+        self.client.post("/api/display-currency", json={"currency": "JPY"})
+        db.add_subscription(self.user_email, "Anime", 1500, "Hiburan", "Bulanan", "2026-12-15", currency="JPY")
+        html_jpy = self.client.get("/").data.decode("utf-8")
+        self.assertIn('data-currency="JPY"', html_jpy)
+        self.assertIn('<span class="cur-prefix">¥</span><span class="cur-digits">1,500</span>', html_jpy)
+        self.assertNotIn("sub-row__orig", html_jpy)
+
+    def test_security_headers_present_on_html_and_api(self):
+        for res in (self.client.get("/"), self.client.get("/api/subscriptions")):
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(res.headers.get("X-Frame-Options"), "SAMEORIGIN")
+            self.assertEqual(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
+    def test_idor_isolation_blocks_modifying_other_users_records(self):
+        victim = "victim@example.com"
+        active_id = db.add_subscription(victim, "Victim Active", 50000, "Hiburan", "Bulanan", "2026-12-10")
+        archived_id = db.add_subscription(victim, "Victim Archived", 60000, "Musik", "Bulanan", "2026-12-11")
+        db.archive_subscription(archived_id, victim)
+        trashed_id = db.add_subscription(victim, "Victim Trashed", 70000, "Cloud", "Bulanan", "2026-12-12")
+        db.move_to_trash(trashed_id, victim)
+
+        # Create a notification owned by victim
+        db.sync_notifications_for_user(
+            victim,
+            [db.get_subscription_by_id(active_id, victim)],
+            today_date=date(2026, 12, 10),
+        )
+        victim_notifs = db.get_notifications(victim)
+        self.assertEqual(len(victim_notifs), 1)
+        victim_notif_id = victim_notifs[0]["id"]
+
+        # Attacker (self.user_email) tries every single/batch route against victim's IDs
+        self.assertEqual(self.client.get(f"/edit/{active_id}").status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                f"/edit/{active_id}",
+                data={
+                    "name": "Hacked",
+                    "price": "1",
+                    "currency": "IDR",
+                    "category": "Lainnya",
+                    "billing_cycle": "Bulanan",
+                    "next_billing_date": "2026-12-10",
+                },
+            ).status_code,
+            404,
+        )
+        self.client.post(f"/archive/{active_id}")
+        self.client.post("/batch/archive", data={"ids": [str(active_id)]})
+        self.client.post(f"/delete/{active_id}")
+        self.client.post("/batch/delete", data={"ids": [str(active_id)]})
+        self.client.post(f"/history/restore/{archived_id}")
+        self.client.post("/history/batch-restore", data={"ids": [str(archived_id)]})
+        self.client.post(f"/trash/restore/{trashed_id}")
+        self.client.post("/trash/batch-restore", data={"ids": [str(trashed_id)]})
+        self.client.post(f"/trash/delete/{trashed_id}")
+        self.client.post("/trash/empty")
+        res_read = self.client.post(f"/api/notifications/{victim_notif_id}/read")
+        self.assertEqual(res_read.get_json()["updated_count"], 0)
+        res_dismiss = self.client.post("/api/notifications/bulk-dismiss", json={"ids": [victim_notif_id]})
+        self.assertEqual(res_dismiss.get_json()["updated_count"], 0)
+
+        # Confirm all victim records and notifications remain untouched
+        v_active = db.get_subscription_by_id(active_id, victim)
+        self.assertIsNotNone(v_active)
+        self.assertEqual(v_active["name"], "Victim Active")
+        self.assertEqual(v_active["status"], "active")
+        self.assertEqual(db.get_subscription_by_id(archived_id, victim)["status"], "archived")
+        self.assertEqual(db.get_subscription_by_id(trashed_id, victim)["status"], "trashed")
+        v_notifs_after = db.get_notifications(victim)
+        self.assertEqual(len(v_notifs_after), 1)
+        self.assertEqual(v_notifs_after[0]["is_read"], 0)
+        self.assertEqual(v_notifs_after[0]["is_dismissed"], 0)
 
     def test_add_validation_error_preserves_submitted_values(self):
         res = self.client.post(

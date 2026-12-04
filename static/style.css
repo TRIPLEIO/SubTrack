@@ -1,35 +1,38 @@
-/* ===== SubTrack Base Structural Styles — Neutral Editorial System ===== */
+/* ===== SubTrack Base Structural Styles — Quiet Neutral Editorial System ===== */
 :root {
-  --bg: #F4F6F8;
+  --bg: #F1F2EF;
   --surface: #FFFFFF;
-  --surface-alt: #ECEFF3;
-  --border: #E2E7EE;
-  --border-strong: #CBD3DF;
-  --text: #11151C;
-  --muted: #5A6577;
-  --primary: #11151C;
-  --primary-2: #252C38;
+  --surface-alt: #E7E8E4;
+  --border: #DCDED8;
+  --border-strong: #C2C5BD;
+  --text: #16181D;
+  --muted: #555A64;
+  --primary: #16181D;
+  --primary-2: #2A2E37;
   --on-primary: #FFFFFF;
-  --primary-soft: #EEF4B8;
-  --accent: #D8E85A;
-  --accent-hover: #CFE34A;
-  --accent-ink: #11151C;
-  --accent-soft: #F1F6C6;
-  --accent-soft-ink: #11151C;
-  --accent-ring: rgba(17, 21, 28, 0.16);
-  --positive: #15803D;
-  --positive-bg: #DCFCE7;
-  --warn-bg: #EEF4B8;
-  --warn-text: #11151C;
-  --danger: #C81E1E;
-  --danger-btn: #C81E1E;
-  --danger-bg: #FEE2E2;
-  --overlay-bg: rgba(17, 21, 28, 0.48);
-  --shadow-float: 0 14px 32px -12px rgba(17, 21, 28, 0.16);
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius: 14px;
-  --radius-lg: 16px;
+  --primary-soft: #E7E8E4;
+  --accent: #16181D;
+  --accent-hover: #2A2E37;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E7E8E4;
+  --accent-soft-ink: #16181D;
+  --accent-ring: rgba(22, 24, 29, 0.16);
+  --signal: #BF351A;
+  --signal-bg: #FCECE8;
+  --signal-border: #F2C4B8;
+  --positive: #157A3B;
+  --positive-bg: #E6F4EB;
+  --warn-bg: #FCECE8;
+  --warn-text: #BF351A;
+  --danger: #BF351A;
+  --danger-btn: #BF351A;
+  --danger-bg: #FCECE8;
+  --overlay-bg: rgba(22, 24, 29, 0.45);
+  --shadow-float: 0 10px 26px -10px rgba(22, 24, 29, 0.16);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 140ms;
@@ -40,14 +43,16 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-::selection { background: var(--accent); color: var(--accent-ink); }
+::selection { background: var(--text); color: var(--bg); }
 
 body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
   background: var(--bg);
   color: var(--text);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 a { color: inherit; text-decoration: none; text-underline-offset: 3px; }
@@ -126,9 +131,9 @@ input, textarea { caret-color: var(--text); }
 .mascot-btn.is-bouncing .mascot-svg { animation: mascot-hop .42s var(--ease-out); }
 
 .brand-mark { display: block; flex-shrink: 0; }
-.brand-mark__tile { fill: var(--mark-bg, #141821); stroke: var(--mark-border, transparent); stroke-width: 1; }
+.brand-mark__tile { fill: var(--mark-bg, #16181D); stroke: var(--mark-border, transparent); stroke-width: 1; }
 .brand-mark__bar { fill: var(--mark-fg, #FFFFFF); }
-.brand-mark__pulse { fill: var(--accent, #D8E85A); }
+.brand-mark__pulse { fill: var(--signal, #BF351A); }
 
 @keyframes mascot-hop {
   0% { transform: translateY(0) scale(1); }
@@ -265,7 +270,7 @@ input, textarea { caret-color: var(--text); }
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.section-head span {
+.section-head > span {
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -352,7 +357,7 @@ input, textarea { caret-color: var(--text); }
   border-radius: 6px;
   background: var(--warn-bg);
   color: var(--warn-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -413,7 +418,7 @@ input, textarea { caret-color: var(--text); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 12px;
 }
@@ -541,11 +546,12 @@ input, textarea { caret-color: var(--text); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 0;
   margin-bottom: 10px;
-  border-radius: var(--radius-md);
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
 }
 .notif-select-all {
   display: inline-flex;
@@ -573,7 +579,7 @@ input, textarea { caret-color: var(--text); }
   border-radius: 6px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -591,7 +597,7 @@ input, textarea { caret-color: var(--text); }
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
@@ -626,7 +632,7 @@ input, textarea { caret-color: var(--text); }
   .notif-bulk-btn { flex: 1; justify-content: center; }
 }
 
-/* ===== Login Screen (Flat Modular Bento) ===== */
+/* ===== Login Screen ===== */
 .login-shell {
   flex: 1;
   display: flex;
@@ -664,7 +670,7 @@ input, textarea { caret-color: var(--text); }
   letter-spacing: -0.03em;
 }
 .login-card__sub {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.55;
 }
@@ -673,17 +679,18 @@ input, textarea { caret-color: var(--text); }
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  font-size: 12px;
+  padding: 14px 0 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
   color: var(--muted);
   line-height: 1.5;
 }
 .login-card__note strong { color: var(--text); }
 .login-card__hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   text-align: center;
   line-height: 1.5;
