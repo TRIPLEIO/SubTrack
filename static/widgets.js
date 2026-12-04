@@ -45,22 +45,33 @@
   /* ---------- 2. Drawers (Preferences & Monthly Calendar) ---------- */
   var backdrop = $('drawer-backdrop');
   var activeDrawer = null;
+  var closeTimer = null;
+  var lastDrawerTrigger = null;
 
   function closeDrawers() {
     if (!activeDrawer) return;
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
     activeDrawer.classList.remove('is-open');
     var closing = activeDrawer;
+    var restoreFocus = lastDrawerTrigger;
     activeDrawer = null;
+    lastDrawerTrigger = null;
     document.body.classList.remove('drawer-open');
     if (backdrop) backdrop.classList.remove('is-open');
-    setTimeout(function () {
-      closing.hidden = true;
+    closeTimer = setTimeout(function () {
+      if (closing !== activeDrawer) closing.hidden = true;
       if (backdrop && !activeDrawer) backdrop.hidden = true;
+      closeTimer = null;
     }, 220);
+    if (restoreFocus && restoreFocus.focus) restoreFocus.focus();
   }
 
   function openDrawer(panel) {
     if (!panel) return;
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    if (!activeDrawer && document.activeElement && document.activeElement !== document.body) {
+      lastDrawerTrigger = document.activeElement;
+    }
     if (activeDrawer && activeDrawer !== panel) {
       activeDrawer.classList.remove('is-open');
       activeDrawer.hidden = true;
@@ -72,7 +83,11 @@
       requestAnimationFrame(function () { backdrop.classList.add('is-open'); });
     }
     panel.hidden = false;
-    requestAnimationFrame(function () { panel.classList.add('is-open'); });
+    requestAnimationFrame(function () {
+      panel.classList.add('is-open');
+      var closeBtn = panel.querySelector('[data-drawer-close]');
+      if (closeBtn && closeBtn.focus) closeBtn.focus();
+    });
   }
 
   if (backdrop) backdrop.addEventListener('click', closeDrawers);
@@ -110,6 +125,8 @@
     var isDark = mode === 'dark';
     if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
+    var metaTheme = $('meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0B0F19' : '#F8FAFC');
     try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
     themeBtns.forEach(function (btn) {
       var on = btn.getAttribute('data-theme-set') === (isDark ? 'dark' : 'light');
@@ -201,7 +218,9 @@
   }
 
   document.addEventListener('click', function (e) {
-    var link = e.target && e.target.closest ? e.target.closest('a.icon-btn--nav, a.icon-btn--outlined, a.back-link, a.btn--cta, a.icon-btn--small[href]') : null;
+    var link = e.target && e.target.closest
+      ? e.target.closest('a.icon-btn--nav, a.icon-btn--outlined, a.back-link, a.btn--cta, a.btn-add-primary, a.utility-link, a.icon-btn--small[href]')
+      : null;
     if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (link.target === '_blank' || link.hasAttribute('download')) return;
     var href = link.getAttribute('href') || '';
@@ -237,9 +256,11 @@
         return;
       }
       uiConfirm({
-        title: 'Switch to Guest Mode?',
-        text: 'Your local subscriptions will be kept, and Google Calendar sync will be disabled.',
-        ok: 'Switch to Guest',
+        title: LANG === 'en' ? 'Switch to Guest Mode?' : 'Pindah ke Mode Guest?',
+        text: LANG === 'en'
+          ? 'You will switch to local Guest Mode and Google Calendar sync will pause. Your Google account data stays safe when you sign back in.'
+          : 'Kamu akan beralih ke Mode Guest lokal dan sinkronisasi Google Calendar berhenti. Data akun Google tetap aman saat kamu masuk kembali.',
+        ok: LANG === 'en' ? 'Switch to Guest' : 'Pindah ke Guest',
         variant: 'primary'
       }).then(function (yes) {
         if (!yes) return;
@@ -248,24 +269,23 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ clear_data: false })
         }).then(function () {
-          uiQueueToast('Switched to Guest Mode');
+          uiQueueToast(LANG === 'en' ? 'Switched to Guest Mode' : 'Beralih ke Mode Guest');
           window.location.reload();
         });
       });
     });
   }
 
-  var googleBtn = $('google-signin-btn');
-  if (googleBtn) {
-    googleBtn.addEventListener('click', function (e) {
-      if (googleBtn.getAttribute('data-oauth-configured') !== '1') {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-google-signin]'), function (btn) {
+    btn.addEventListener('click', function (e) {
+      if (btn.getAttribute('data-oauth-configured') !== '1') {
         e.preventDefault();
         uiToast(LANG === 'en'
           ? 'Configure GOOGLE_CREDENTIALS_JSON or credentials.json to enable Google OAuth'
           : 'Atur GOOGLE_CREDENTIALS_JSON atau credentials.json untuk mengaktifkan Google OAuth', 'error');
       }
     });
-  }
+  });
 
   var syncNowBtn = $('sync-now-btn');
   if (syncNowBtn) {
@@ -384,18 +404,41 @@
           });
           b.classList.add('is-sel');
           if (!calDetailEl) return;
-          var html = '<strong>' + k + '</strong><p class="pref-section__desc">Local sessions: ' + acts + '</p>';
+          calDetailEl.innerHTML = '';
+          var heading = document.createElement('strong');
+          heading.textContent = k;
+          calDetailEl.appendChild(heading);
+          var sessP = document.createElement('p');
+          sessP.className = 'pref-section__desc';
+          sessP.textContent = (LANG === 'en' ? 'Local sessions: ' : 'Sesi lokal: ') + acts;
+          calDetailEl.appendChild(sessP);
           if (dues.length) {
-            html += '<ul class="cal-due-list">' + dues.map(function (item) {
+            var ul = document.createElement('ul');
+            ul.className = 'cal-due-list';
+            dues.forEach(function (item) {
               var fmt = window.stFormatMoney
                 ? window.stFormatMoney(parseFloat(item.price) || 0, item.currency || 'IDR')
                 : ('Rp ' + String(Math.round(parseFloat(item.price) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-              return '<li class="cal-due-item"><span>' + item.name + '</span><strong class="cal-due-item__price">' + fmt + '</strong></li>';
-            }).join('') + '</ul>';
+              var li = document.createElement('li');
+              li.className = 'cal-due-item';
+              var nameSpan = document.createElement('span');
+              nameSpan.textContent = item.name || '';
+              var priceStrong = document.createElement('strong');
+              priceStrong.className = 'cal-due-item__price';
+              priceStrong.textContent = fmt;
+              li.appendChild(nameSpan);
+              li.appendChild(priceStrong);
+              ul.appendChild(li);
+            });
+            calDetailEl.appendChild(ul);
           } else {
-            html += '<p class="pref-section__desc">No subscriptions due on this day.</p>';
+            var emptyP = document.createElement('p');
+            emptyP.className = 'pref-section__desc';
+            emptyP.textContent = LANG === 'en'
+              ? 'No subscriptions due on this day.'
+              : 'Tidak ada langganan jatuh tempo di hari ini.';
+            calDetailEl.appendChild(emptyP);
           }
-          calDetailEl.innerHTML = html;
         });
       })(btn, key, dueByDay[key] || [], log[key] || 0);
       calGrid.appendChild(btn);
@@ -445,9 +488,12 @@
         return card && !card.hidden;
       });
       var allSelected = visibleChecks.length > 0 && visibleChecks.every(function (c) { return c.checked; });
-      selectAllBtn.textContent = allSelected ? 'Deselect All' : 'Select All';
+      selectAllBtn.textContent = allSelected
+        ? (LANG === 'en' ? 'Deselect All' : 'Batal Pilih')
+        : (LANG === 'en' ? 'Select All' : 'Pilih Semua');
     }
   }
+  window.stBatchSync = updateBatchUI;
 
   function setMultiMode(on) {
     multiMode = on;

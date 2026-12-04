@@ -18,14 +18,14 @@
 </header>
 
 <main class="content">
-  <div class="info" style="margin-bottom: 16px;">
+  <div class="info info--spaced">
     {{ icon('clock', 16) }}
-    <span>Item di Sampah akan otomatis terhapus permanen setelah <strong>{{ retention_days }} hari</strong>.</span>
+    <span>{{ t.trash_notice_pre }} <strong>{{ retention_days }} {{ t.trash_notice_post }}</strong></span>
   </div>
 
   {% if subscriptions %}
-  <div class="section-head" style="margin-top: 0;">
-    <h2>{{ subscriptions|length }} item di Sampah</h2>
+  <div class="section-head section-head--flush">
+    <h2>{{ subscriptions|length }} {{ t.trash_items_suffix }}</h2>
     <form method="POST" action="{{ url_for('trash_empty') }}"
           data-confirm="Kosongkan seluruh Sampah?"
           data-confirm-title="Kosongkan Sampah?"
@@ -36,15 +36,15 @@
     </form>
   </div>
 
-  <div class="batch-bar" id="batch-bar" style="margin-bottom: 12px;">
+  <div class="batch-bar batch-bar--spaced" id="batch-bar">
     <div class="batch-bar__left">
-      <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">Multi-Select</button>
-      <button type="button" class="chip" id="select-all-btn" hidden>Select All</button>
+      <button type="button" class="chip" id="multi-select-toggle" aria-pressed="false">{{ t.select }}</button>
+      <button type="button" class="chip" id="select-all-btn" hidden>{{ t.select_all }}</button>
     </div>
     <div class="batch-bar__actions" id="batch-actions" hidden>
-      <span class="batch-count"><strong id="selected-count">0</strong> selected</span>
+      <span class="batch-count"><strong id="selected-count">0</strong> {{ t.selected_word }}</span>
       <form method="POST" action="{{ url_for('trash_batch_restore') }}" id="batch-trash-restore-form">
-        <button type="submit" class="chip is-active" id="batch-trash-restore-btn">Restore Selected</button>
+        <button type="submit" class="chip is-active" id="batch-trash-restore-btn">{{ t.restore_selected }}</button>
       </form>
     </div>
   </div>
@@ -64,7 +64,7 @@
         <span class="card__price" data-price="{{ sub.price }}" data-currency="{{ sub.currency or 'IDR' }}">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
       </div>
       <div class="card__row card__row--foot">
-        <span class="card__due">Dihapus {{ sub.deleted_label }}</span>
+        <span class="card__due">{{ t.deleted_on }} {{ sub.deleted_label }}</span>
         <div class="card__actions">
           <span class="badge {% if sub.days_until_purge <= 3 %}badge--overdue{% endif %}">
             {{ sub.purge_countdown }}

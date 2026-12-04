@@ -121,18 +121,38 @@ def save_token_from_callback(authorization_response, redirect_uri, state, code_v
     session.pop("is_guest", None)
 
 
-def _build_event_body(name, price, category, billing_cycle, next_billing_date):
+_GCAL_CURRENCY_SYMBOLS = {
+    "IDR": "Rp ",
+    "USD": "$",
+    "EUR": "€",
+    "GBP": "£",
+    "CNY": "¥",
+    "JPY": "¥",
+}
+
+
+def _format_event_price(price, currency="IDR"):
+    code = (currency or "IDR").upper()
+    sym = _GCAL_CURRENCY_SYMBOLS.get(code, f"{code} ")
+    val = float(price or 0)
+    if code in ("IDR", "JPY"):
+        return f"{sym}{int(round(val)):,}".replace(",", ".")
+    return f"{sym}{val:,.2f}"
+
+
+def _build_event_body(name, price, category, billing_cycle, next_billing_date, currency="IDR"):
     start_dt = datetime.strptime(next_billing_date, "%Y-%m-%d").date()
     end_dt = start_dt + timedelta(days=1)
-    freq = "YEARLY" if billing_cycle == "Tahunan" else "MONTHLY"
+    freq = "YEARLY" if "tahun" in (billing_cycle or "").lower() or "year" in (billing_cycle or "").lower() else "MONTHLY"
+    price_label = _format_event_price(price, currency)
 
     return {
-        "summary": f"Tagihan {name} (Rp {int(price):,})".replace(",", "."),
+        "summary": f"Tagihan {name} ({price_label})",
         "description": (
             f"Pengingat otomatis dari SubTrack.\n"
             f"Kategori: {category}\n"
             f"Siklus: {billing_cycle}\n"
-            f"Harga: Rp {int(price):,}".replace(",", ".")
+            f"Harga: {price_label}"
         ),
         "start": {"date": start_dt.isoformat()},
         "end": {"date": end_dt.isoformat()},
@@ -147,7 +167,7 @@ def _build_event_body(name, price, category, billing_cycle, next_billing_date):
     }
 
 
-def create_calendar_event(name, price, category, billing_cycle, next_billing_date):
+def create_calendar_event(name, price, category, billing_cycle, next_billing_date, currency="IDR"):
     if session.get("is_guest"):
         return None
     creds = get_credentials()
@@ -155,13 +175,13 @@ def create_calendar_event(name, price, category, billing_cycle, next_billing_dat
         return None
 
     service = build("calendar", "v3", credentials=creds)
-    event = _build_event_body(name, price, category, billing_cycle, next_billing_date)
+    event = _build_event_body(name, price, category, billing_cycle, next_billing_date, currency=currency)
     created = service.events().insert(calendarId="primary", body=event).execute()
     return created.get("id")
 
 
 def update_calendar_event(
-    event_id, name, price, category, billing_cycle, next_billing_date
+    event_id, name, price, category, billing_cycle, next_billing_date, currency="IDR"
 ):
     if session.get("is_guest"):
         return False
@@ -170,7 +190,7 @@ def update_calendar_event(
         return False
 
     service = build("calendar", "v3", credentials=creds)
-    event = _build_event_body(name, price, category, billing_cycle, next_billing_date)
+    event = _build_event_body(name, price, category, billing_cycle, next_billing_date, currency=currency)
     service.events().update(
         calendarId="primary", eventId=event_id, body=event
     ).execute()
