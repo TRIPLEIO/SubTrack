@@ -126,7 +126,7 @@
     if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
     var metaTheme = $('meta-theme-color');
-    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0B0F19' : '#F8FAFC');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#12151B' : '#F4F6F8');
     try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
     themeBtns.forEach(function (btn) {
       var on = btn.getAttribute('data-theme-set') === (isDark ? 'dark' : 'light');
@@ -198,10 +198,20 @@
 
   var mascotBtn = $('mascot-btn');
   if (mascotBtn) {
-    mascotBtn.addEventListener('click', function () {
+    var mascotTimer = null;
+    var mascotSvg = mascotBtn.querySelector('.mascot-svg');
+    function clearBounce() {
       mascotBtn.classList.remove('is-bouncing');
+      if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
+    }
+    if (mascotSvg) {
+      mascotSvg.addEventListener('animationend', clearBounce);
+    }
+    mascotBtn.addEventListener('click', function () {
+      clearBounce();
       void mascotBtn.offsetWidth;
       mascotBtn.classList.add('is-bouncing');
+      mascotTimer = setTimeout(clearBounce, 460);
       var due = parseInt(mascotBtn.getAttribute('data-due-count') || '0', 10);
       var msg;
       if (due > 0) {

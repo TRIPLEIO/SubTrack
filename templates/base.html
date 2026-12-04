@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F8FAFC" id="meta-theme-color">
+  <meta name="theme-color" content="#F4F6F8" id="meta-theme-color">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <title>{% block title %}SubTrack{% endblock %}</title>
   <script>
     (function () {
@@ -12,7 +13,7 @@
         if (t === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
           var mc = document.getElementById('meta-theme-color');
-          if (mc) mc.setAttribute('content', '#0B0F19');
+          if (mc) mc.setAttribute('content', '#12151B');
         }
         var a = localStorage.getItem('subtrack-accent');
         document.documentElement.setAttribute('data-accent', /^(blue|pink|yellow)$/.test(a || '') ? a : 'blue');
@@ -23,17 +24,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">  
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 </head>
 <body>
   <div class="app">
     {% block content %}{% endblock %}
   </div>
+  {% if auth_state.signed_in or auth_state.is_guest %}
   {% include "_panels.html" %}
-  {% from "_icons.html" import mascot %}
+  {% endif %}
+  {% from "_icons.html" import brand_mark %}
   <div class="lang-loader" id="lang-loader" role="status" aria-live="polite" hidden>
     <div class="lang-loader__card">
-      <div class="lang-loader__mascot">{{ mascot(42, 'calm') }}</div>
+      <div class="lang-loader__mascot">{{ brand_mark(36, 'calm') }}</div>
       <span class="lang-loader__text" id="lang-loader-text">{{ 'Memuat...' if lang == 'id' else 'Loading...' }}</span>
     </div>
   </div>
