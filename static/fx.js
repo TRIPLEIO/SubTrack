@@ -367,20 +367,41 @@
     dot.addEventListener('animationend', function () { dot.remove(); });
   });
 
-  // Angka total "naik" dari 0 saat halaman dibuka
+  // Angka total "naik" dari 0 saat halaman dibuka (preserves .cur-prefix / .cur-digits)
+  function fmtDigits(n, decimals, currency) {
+    if (window.stFormatDisplayDigits) return window.stFormatDisplayDigits(n, currency);
+    var dec = decimals || 0;
+    var sep = currency === 'IDR' ? '.' : ',';
+    if (dec === 0) return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    var parts = Math.abs(n).toFixed(dec).split('.');
+    return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, sep) + '.' + parts[1];
+  }
   ['total-monthly', 'total-yearly'].forEach(function (id) {
     var node = document.getElementById(id);
     if (!node) return;
-    var target = parseInt(node.textContent.replace(/\D/g, ''), 10);
-    if (!target) return;
+    var digitsNode = node.querySelector('.cur-digits');
+    var currency = (node.getAttribute('data-currency') || document.documentElement.getAttribute('data-currency') || 'IDR').toUpperCase();
+    var decimals = parseInt(node.getAttribute('data-decimals') || (currency === 'IDR' || currency === 'JPY' ? '0' : '2'), 10) || 0;
+    var rawAttr = node.getAttribute('data-raw-amount');
+    if (rawAttr === null) rawAttr = node.getAttribute('data-raw-idr');
+    var target = rawAttr !== null
+      ? parseFloat(rawAttr)
+      : parseFloat(node.textContent.replace(/[^\d.]/g, ''));
+    if (!target || !isFinite(target)) return;
     var start = null;
     function step(t) {
       if (start === null) start = t;
-      var p = Math.min((t - start) / 800, 1);
-      node.textContent = rupiah(target * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(step); else node.textContent = rupiah(target);
+      var p = Math.min((t - start) / 600, 1);
+      var val = target * (1 - Math.pow(1 - p, 3));
+      if (digitsNode) {
+        digitsNode.textContent = p < 1 ? fmtDigits(val, decimals, currency) : fmtDigits(target, decimals, currency);
+      } else {
+        node.textContent = p < 1 ? rupiah(val) : rupiah(target);
+      }
+      if (p < 1) requestAnimationFrame(step);
     }
-    node.textContent = rupiah(0);
+    if (digitsNode) digitsNode.textContent = fmtDigits(0, decimals, currency);
+    else node.textContent = rupiah(0);
     requestAnimationFrame(step);
   });
 })();

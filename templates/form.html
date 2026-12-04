@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}{% if subscription %}Edit{% else %}Tambah{% endif %} Langganan – SubTrack{% endblock %}
+{% block title %}{% if subscription %}{{ t.edit_sub }}{% else %}{{ t.add_sub }}{% endif %} – SubTrack{% endblock %}
 
 {% block content %}
 {% from "_icons.html" import icon %}
 
-{% set currencies = [('IDR', 'Rupiah'), ('USD', 'Dolar AS'), ('EUR', 'Euro'), ('GBP', 'Poundsterling'), ('CNY', 'Yuan'), ('JPY', 'Yen')] %}
+{% set currencies = [('IDR', 'Indonesian Rupiah'), ('USD', 'US Dollar'), ('EUR', 'Euro'), ('GBP', 'British Pound'), ('CNY', 'Chinese Yuan'), ('JPY', 'Japanese Yen')] if lang == 'en' else [('IDR', 'Rupiah'), ('USD', 'Dolar AS'), ('EUR', 'Euro'), ('GBP', 'Poundsterling'), ('CNY', 'Yuan'), ('JPY', 'Yen')] %}
 {% set vals = form_values if form_values is defined and form_values else subscription %}
 {% set cur = vals.currency if (vals and vals.currency) else 'IDR' %}
-{% set categories = ['Hiburan', 'Musik', 'Cloud', 'Produktivitas', 'Pendidikan', 'Lainnya'] %}
+{% set categories = ['Hiburan', 'Musik', 'Cloud', 'Produktivitas', 'Pendidikan', 'Kebugaran', 'Utilitas', 'Lainnya'] %}
 {% set is_yearly = vals and ((vals.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual']) %}
 {% if form_values is defined and form_values %}
   {% set price_val = form_values.price %}
@@ -45,7 +45,7 @@
     <div class="field">
       <label for="price_display">{{ t.price_cost }}</label>
       <div class="money">
-        <select id="currency" name="currency" aria-label="Mata uang">
+        <select id="currency" name="currency" aria-label="{{ 'Currency' if lang == 'en' else 'Mata uang' }}">
           {% for code, label in currencies %}
           <option value="{{ code }}" data-short="{{ code }}" {% if code == cur %}selected{% endif %}>{{ code }} – {{ label }}</option>
           {% endfor %}
@@ -83,11 +83,11 @@
       <label for="category">{{ t.category }}</label>
       <select id="category" name="category" required>
         {% for c in categories %}
-        <option value="{{ c }}" {% if vals and vals.category == c %}selected{% endif %}>{{ c }}</option>
+        <option value="{{ c }}" {% if vals and vals.category == c %}selected{% endif %}>{{ c|localize_category(lang) }}</option>
         {% endfor %}
         {# Pertahankan kategori lama yang tidak ada di daftar standar #}
         {% if vals and vals.category and vals.category not in categories %}
-        <option value="{{ vals.category }}" selected>{{ vals.category }}</option>
+        <option value="{{ vals.category }}" selected>{{ vals.category|localize_category(lang) }}</option>
         {% endif %}
       </select>
     </div>

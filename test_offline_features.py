@@ -107,7 +107,7 @@ class TestOfflineFeatures(unittest.TestCase):
         self.assertEqual(len(report["subscriptions"]), 1)
         self.assertEqual(report["subscriptions"][0]["name"], "YouTube")
 
-    def test_ui_renders_controls_preferences_and_calendar(self):
+    def test_ui_renders_controls_preferences_and_timeline(self):
         db.add_subscription(
             self.user_email, "Notion", 10, "Produktivitas", "Bulanan", "2026-12-05", currency="USD"
         )
@@ -122,7 +122,19 @@ class TestOfflineFeatures(unittest.TestCase):
         self.assertIn("Light Mode", html)
         self.assertIn("Dark Mode", html)
         self.assertIn("Privacy Policy", html)
-        self.assertIn("calendar-panel", html)
+        self.assertIn("timeline-section", html)
+        self.assertIn("tl-track", html)
+        self.assertNotIn("calendar-panel", html)
+        # Server-side IDR conversion (10 USD * 18100 = 181.000) + subtle original amount
+        self.assertIn("181.000", html)
+        self.assertIn("$10.00", html)
+
+        # Login page has a non-empty heading
+        self.client.post("/logout")
+        res_login = self.client.get("/login")
+        self.assertEqual(res_login.status_code, 200)
+        login_html = res_login.data.decode("utf-8")
+        self.assertIn("Track every recurring charge.", login_html)
 
     def test_add_validation_error_preserves_submitted_values(self):
         res = self.client.post(
@@ -195,6 +207,68 @@ class TestOfflineFeatures(unittest.TestCase):
         )
         self.assertEqual(res_local.status_code, 302)
         self.assertEqual(res_local.headers["Location"], "/history")
+
+    def test_display_currency_api_and_rendering(self):
+        # Invalid currency returns 400
+        res_bad = self.client.post("/api/display-currency", json={"currency": "BTC"})
+        self.assertEqual(res_bad.status_code, 400)
+
+        # Open-redirect guard on non-JSON form POST
+        res_ext = self.client.post(
+            "/api/display-currency",
+            data={"currency": "USD"},
+            headers={"Referer": "https://evil.example/phish"},
+        )
+        self.assertEqual(res_ext.status_code, 302)
+        self.assertEqual(res_ext.headers["Location"], "/")
+
+        res_local = self.client.post(
+            "/api/display-currency",
+            data={"currency": "JPY"},
+            headers={"Referer": "http://localhost/history"},
+        )
+        self.assertEqual(res_local.status_code, 302)
+        self.assertEqual(res_local.headers["Location"], "/history")
+
+        # Switch to USD via JSON API
+        res_ok = self.client.post("/api/display-currency", json={"currency": "usd"})
+        self.assertEqual(res_ok.status_code, 200)
+        self.assertEqual(res_ok.get_json(), {"ok": True, "currency": "USD"})
+
+        # Only native USD subscription: no fx-note, no original currency subtitle
+        usd_id = db.add_subscription(self.user_email, "ChatGPT", 10, "Produktivitas", "Bulanan", "2026-12-10", currency="USD")
+        html_usd_only = self.client.get("/").data.decode("utf-8")
+        self.assertIn('data-currency="USD"', html_usd_only)
+        self.assertIn('data-currency-set="USD"', html_usd_only)
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_usd_only)
+        self.assertNotIn("sub-row__orig", html_usd_only)
+        self.assertIn('id="fx-note" hidden', html_usd_only)
+
+        # Add an IDR subscription (Rp 181.000 == $10.00 at 18,100 rate): total becomes $20.00, fx-note shown, IDR orig shown
+        idr_id = db.add_subscription(self.user_email, "Spotify", 181000, "Musik", "Bulanan", "2026-12-12", currency="IDR")
+        html_mixed = self.client.get("/").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">20.00</span>', html_mixed)
+        self.assertIn('<span class="sub-row__orig">Rp 181.000</span>', html_mixed)
+        self.assertNotIn('id="fx-note" hidden', html_mixed)
+
+        # Verify History and Trash respect display currency too
+        db.archive_subscription(idr_id, self.user_email)
+        html_hist = self.client.get("/history").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_hist)
+        self.assertIn('<span class="sub-row__orig">Rp 181.000</span>', html_hist)
+
+        self.client.post(f"/delete/{usd_id}")
+        html_trash = self.client.get("/trash").data.decode("utf-8")
+        self.assertIn('<span class="cur-prefix">$</span><span class="cur-digits">10.00</span>', html_trash)
+        self.assertNotIn("sub-row__orig", html_trash)
+
+        # Verify JPY zero-decimal comma grouping
+        self.client.post("/api/display-currency", json={"currency": "JPY"})
+        db.add_subscription(self.user_email, "Anime", 1500, "Hiburan", "Bulanan", "2026-12-15", currency="JPY")
+        html_jpy = self.client.get("/").data.decode("utf-8")
+        self.assertIn('data-currency="JPY"', html_jpy)
+        self.assertIn('<span class="cur-prefix">¥</span><span class="cur-digits">1,500</span>', html_jpy)
+        self.assertNotIn("sub-row__orig", html_jpy)
 
 
 if __name__ == "__main__":

@@ -68,16 +68,31 @@ CURRENCY_SYMBOLS = {
     "JPY": "¥",
 }
 
+CURRENCY_RATES_IDR = {
+    "IDR": 1.0,
+    "USD": 18100.0,
+    "EUR": 21000.0,
+    "GBP": 24300.0,
+    "CNY": 2650.0,
+    "JPY": 116.0,
+}
+
 TRANSLATIONS = {
     "id": {
-        "tagline": "Langganan rapi, dompet terkendali.",
-        "monthly_spending": "Total pengeluaran bulanan",
-        "per_month": "/ bln",
-        "yearly_estimate": "Estimasi per tahun:",
-        "active_subs": "Langganan aktif:",
+        "tagline": "",
+        "login_title": "Kelola semua tagihan rutinmu.",
+        "monthly_spending": "Pengeluaran bulan ini",
+        "this_month": "bulan ini",
+        "a_year": "per tahun",
+        "per_month": "/bln",
+        "per_year": "/thn",
+        "yearly_estimate": "Estimasi per tahun",
+        "active_subs": "Langganan aktif",
+        "active_word": "aktif",
+        "service_singular": "layanan",
         "services": "layanan",
-        "fx_note": "Termasuk mata uang asing, dikonversi dengan kurs perkiraan.",
-        "empty_meta": "Rp 0 / tahun • 0 langganan aktif",
+        "fx_note": "Termasuk konversi mata uang dengan kurs perkiraan.",
+        "empty_meta": "Rp 0 / tahun",
         "search_placeholder": "Cari langganan...",
         "all_categories": "Semua kategori",
         "sort_date": "Jatuh tempo terdekat",
@@ -87,69 +102,77 @@ TRANSLATIONS = {
         "filter_all": "Semua",
         "filter_monthly": "Bulanan",
         "filter_yearly": "Tahunan",
-        "due_soon": "Jatuh Tempo ≤ 3 Hari",
+        "due_soon": "Jatuh tempo 3 hari",
         "needs_attention": "perlu perhatian",
         "your_subs": "Langganan kamu",
         "no_results": "Tidak ada langganan yang cocok. Coba kata kunci atau filter lain.",
-        "empty_title": "Belum ada langganan tercatat",
-        "empty_desc": "Mulai dari Spotify, Netflix, atau layanan favoritmu. Semua tagihan, satu tempat.",
-        "empty_note": "Lebih teratur, tanpa biaya tersembunyi.",
+        "empty_title": "Tambahkan langganan pertamamu untuk melihat jadwal tagihan",
+        "empty_desc": "Catat Netflix, Spotify, iCloud, atau tagihan rutin lain di satu tempat.",
+        "empty_note": "",
+        "add_btn": "Tambah",
         "add_sub": "Tambah langganan",
-        "add_first_sub": "Tambah langganan pertama",
-        "edit_sub": "Edit Langganan",
+        "add_first_sub": "Tambah langganan",
+        "edit_sub": "Edit langganan",
         "form_sub": "Catat sekali. Jangan lewatkan tagihan lagi.",
         "back": "Kembali",
-        "service_name": "Nama Layanan",
-        "price_cost": "Harga / Biaya",
-        "billing_cycle": "Siklus Tagihan",
+        "service_name": "Nama layanan",
+        "price_cost": "Harga / biaya",
+        "billing_cycle": "Siklus tagihan",
         "monthly": "Bulanan",
         "yearly": "Tahunan",
-        "next_billing": "Tanggal Tagihan Berikutnya",
+        "next_billing": "Tanggal tagihan berikutnya",
         "category": "Kategori",
-        "auto_reminder": "Pengingat otomatis H-3 sebelum tagihan berikutnya.",
+        "auto_reminder": "Pengingat otomatis 3 hari sebelum tanggal tagihan berikutnya.",
         "cancel": "Batal",
         "save": "Simpan",
-        "history_title": "Riwayat Langganan",
+        "history_title": "Riwayat langganan",
         "history_sub": "Catatan langganan terdahulu yang sudah berakhir atau dihentikan.",
-        "past_subs": "Langganan Terdahulu",
+        "past_subs": "Langganan terdahulu",
         "history_empty_title": "Belum ada riwayat langganan",
         "history_empty_desc": "Langganan yang kamu akhiri dari dashboard akan tersimpan di sini sebagai arsip.",
         "trash_title": "Sampah",
         "trash_sub_pre": "Langganan yang dihapus disimpan selama",
         "trash_sub_post": "hari sebelum dihapus permanen.",
-        "trash_empty_btn": "Kosongkan Sampah",
+        "trash_empty_btn": "Kosongkan sampah",
         "trash_empty_title": "Sampah kosong",
         "trash_empty_desc_pre": "Tidak ada langganan yang dihapus. Item yang kamu hapus akan muncul di sini selama",
         "trash_empty_desc_post": "hari.",
-        "prefs_title": "Preferensi",
+        "prefs_title": "Pengaturan",
         "appearance": "Tampilan",
-        "light_mode": "Mode Terang",
-        "dark_mode": "Mode Gelap",
-        "accent_color": "Warna Aksen",
+        "light_mode": "Light Mode",
+        "dark_mode": "Dark Mode",
+        "accent_color": "Warna aksen",
         "language": "Bahasa / Language",
+        "display_currency": "Mata uang tampilan",
         "lang_id": "Bahasa Indonesia",
         "lang_en": "English",
-        "notif_title": "Notifikasi Tagihan",
-        "notif_sub": "Hari Ini, H-1, H-3 & H-7",
+        "notif_title": "Notifikasi tagihan",
+        "notif_sub": "Hari ini, 1 hari, 3 hari & 7 hari lagi",
         "desktop_notif": "Notifikasi desktop",
         "mark_all_read": "Tandai semua dibaca",
-        "select_all": "Pilih Semua",
-        "dismiss_selected": "Tutup Terpilih",
-        "notif_empty": "Tidak ada pengingat tagihan untuk Hari Ini, 1, 3, atau 7 hari lagi.",
+        "select_all": "Pilih semua",
+        "dismiss_selected": "Tutup terpilih",
+        "notif_empty": "Tidak ada pengingat tagihan untuk hari ini, 1, 3, atau 7 hari lagi.",
         "sign_out": "Keluar",
-        "calendar_active": "Calendar aktif",
+        "calendar_active": "Sinkronisasi Google Calendar aktif",
+        "calendar_title": "Kalender bulanan",
         "guest_mode": "Mode Guest",
-        "guest_banner_desc": "Data lokal aktif · Google Calendar sync nonaktif",
+        "guest_banner_pre": "Tersimpan hanya di perangkat ini.",
+        "guest_banner_cta": "Masuk untuk sinkronisasi dengan Google Calendar.",
+        "guest_banner_desc": "Tersimpan hanya di perangkat ini.",
         "sign_in_google": "Masuk dengan Google",
         "continue_guest": "Lanjut sebagai Guest",
         "login_desc": "Catat semua langgananmu di satu tempat. Masuk dengan Google untuk sinkronisasi otomatis ke Google Calendar, atau coba langsung dalam Mode Guest.",
         "login_guest_note": "Semua langganan & pengingat tersimpan lokal di perangkat. Sinkronisasi Google Calendar dilewati hingga kamu masuk dengan Google.",
         "login_hint": "Jika muncul peringatan Google saat login, klik Advanced → Go to SubTrack untuk melanjutkan.",
-        "select": "Pilih",
-        "reset": "Reset",
+        "select": "Pilih beberapa",
+        "reset": "Hapus filter",
         "archive": "Arsipkan",
+        "edit": "Edit",
         "delete": "Hapus",
-        "restore_selected": "Pulihkan Terpilih",
+        "more_actions": "Menu lainnya",
+        "account_sync": "Akun & sinkronisasi Google",
+        "restore_selected": "Pulihkan terpilih",
         "ended_on": "Berakhir",
         "ended_badge": "Selesai",
         "deleted_on": "Dihapus",
@@ -159,14 +182,20 @@ TRANSLATIONS = {
         "selected_word": "dipilih",
     },
     "en": {
-        "tagline": "Tidy subscriptions, controlled wallet.",
-        "monthly_spending": "Total monthly spending",
-        "per_month": "/ mo",
-        "yearly_estimate": "Yearly estimate:",
-        "active_subs": "Active subscriptions:",
+        "tagline": "",
+        "login_title": "Track every recurring charge.",
+        "monthly_spending": "Monthly spending",
+        "this_month": "this month",
+        "a_year": "a year",
+        "per_month": "/mo",
+        "per_year": "/yr",
+        "yearly_estimate": "Yearly estimate",
+        "active_subs": "Active subscriptions",
+        "active_word": "active",
+        "service_singular": "service",
         "services": "services",
-        "fx_note": "Includes foreign currencies, converted using estimated rates.",
-        "empty_meta": "Rp 0 / year • 0 active subscriptions",
+        "fx_note": "Includes currency conversions at estimated rates.",
+        "empty_meta": "Rp 0 a year",
         "search_placeholder": "Search subscriptions...",
         "all_categories": "All categories",
         "sort_date": "Soonest due date",
@@ -176,69 +205,77 @@ TRANSLATIONS = {
         "filter_all": "All",
         "filter_monthly": "Monthly",
         "filter_yearly": "Yearly",
-        "due_soon": "Due ≤ 3 Days",
+        "due_soon": "Due in 3 days",
         "needs_attention": "need attention",
         "your_subs": "Your subscriptions",
         "no_results": "No matching subscriptions. Try a different keyword or filter.",
-        "empty_title": "No subscriptions recorded yet",
-        "empty_desc": "Start with Spotify, Netflix, or your favorite service. All bills in one place.",
-        "empty_note": "Better organized, no hidden fees.",
+        "empty_title": "Add your first subscription to see when it charges",
+        "empty_desc": "Track Netflix, Spotify, iCloud, or any recurring bill in one timeline.",
+        "empty_note": "",
+        "add_btn": "Add",
         "add_sub": "Add subscription",
-        "add_first_sub": "Add first subscription",
-        "edit_sub": "Edit Subscription",
+        "add_first_sub": "Add subscription",
+        "edit_sub": "Edit subscription",
         "form_sub": "Log it once. Never miss a bill again.",
         "back": "Back",
-        "service_name": "Service Name",
-        "price_cost": "Price / Cost",
-        "billing_cycle": "Billing Cycle",
+        "service_name": "Service name",
+        "price_cost": "Price / cost",
+        "billing_cycle": "Billing cycle",
         "monthly": "Monthly",
         "yearly": "Yearly",
-        "next_billing": "Next Billing Date",
+        "next_billing": "Next billing date",
         "category": "Category",
         "auto_reminder": "Automatic reminder 3 days before the next due date.",
         "cancel": "Cancel",
         "save": "Save",
-        "history_title": "Subscription History",
+        "history_title": "Subscription history",
         "history_sub": "Record of past subscriptions that have ended or been stopped.",
-        "past_subs": "Past Subscriptions",
+        "past_subs": "Past subscriptions",
         "history_empty_title": "No subscription history yet",
         "history_empty_desc": "Subscriptions you end from the dashboard are archived here.",
         "trash_title": "Trash",
         "trash_sub_pre": "Deleted subscriptions are kept for",
         "trash_sub_post": "days before permanent deletion.",
-        "trash_empty_btn": "Empty Trash",
+        "trash_empty_btn": "Empty trash",
         "trash_empty_title": "Trash is empty",
         "trash_empty_desc_pre": "No deleted subscriptions. Deleted items appear here for",
         "trash_empty_desc_post": "days.",
-        "prefs_title": "Preferences",
+        "prefs_title": "Settings",
         "appearance": "Appearance",
         "light_mode": "Light Mode",
         "dark_mode": "Dark Mode",
-        "accent_color": "Accent Color",
+        "accent_color": "Accent color",
         "language": "Language / Bahasa",
+        "display_currency": "Display currency",
         "lang_id": "Bahasa Indonesia",
         "lang_en": "English",
-        "notif_title": "Payment Notifications",
-        "notif_sub": "Due Today, 1 Day, 3 Days & 7 Days Away",
+        "notif_title": "Payment notifications",
+        "notif_sub": "Due today, 1 day, 3 days & 7 days away",
         "desktop_notif": "Desktop notifications",
         "mark_all_read": "Mark all read",
-        "select_all": "Select All",
-        "dismiss_selected": "Dismiss Selected",
-        "notif_empty": "No upcoming payment alerts for Today, 1, 3, or 7 days away.",
+        "select_all": "Select all",
+        "dismiss_selected": "Dismiss selected",
+        "notif_empty": "No upcoming payment alerts for today, 1, 3, or 7 days away.",
         "sign_out": "Sign out",
-        "calendar_active": "Calendar active",
-        "guest_mode": "Guest Mode",
-        "guest_banner_desc": "Local storage active · Google Calendar sync off",
+        "calendar_active": "Google Calendar sync active",
+        "calendar_title": "Monthly calendar",
+        "guest_mode": "Guest mode",
+        "guest_banner_pre": "Saved on this device only.",
+        "guest_banner_cta": "Sign in to sync with Google Calendar.",
+        "guest_banner_desc": "Saved on this device only.",
         "sign_in_google": "Sign in with Google",
         "continue_guest": "Continue as Guest",
         "login_desc": "Track all your subscriptions in one place. Sign in with Google for automatic Google Calendar sync, or try it right away in Guest Mode.",
         "login_guest_note": "All subscriptions & reminders stay stored locally on this device. Google Calendar sync is skipped until you sign in with Google.",
         "login_hint": "If Google shows a verification warning on sign-in, click Advanced → Go to SubTrack to continue.",
-        "select": "Select",
-        "reset": "Reset",
+        "select": "Select multiple",
+        "reset": "Clear filters",
         "archive": "Archive",
+        "edit": "Edit",
         "delete": "Delete",
-        "restore_selected": "Restore Selected",
+        "more_actions": "More options",
+        "account_sync": "Google account & sync",
+        "restore_selected": "Restore selected",
         "ended_on": "Ended",
         "ended_badge": "Ended",
         "deleted_on": "Deleted",
@@ -249,15 +286,223 @@ TRANSLATIONS = {
     },
 }
 
+CATEGORY_I18N = {
+    "hiburan": {"id": "Hiburan", "en": "Entertainment"},
+    "entertainment": {"id": "Hiburan", "en": "Entertainment"},
+    "video": {"id": "Hiburan", "en": "Entertainment"},
+    "musik": {"id": "Musik", "en": "Music"},
+    "music": {"id": "Musik", "en": "Music"},
+    "cloud": {"id": "Cloud", "en": "Cloud"},
+    "penyimpanan": {"id": "Cloud", "en": "Cloud"},
+    "storage": {"id": "Cloud", "en": "Cloud"},
+    "produktivitas": {"id": "Produktivitas", "en": "Productivity"},
+    "productivity": {"id": "Produktivitas", "en": "Productivity"},
+    "pendidikan": {"id": "Pendidikan", "en": "Education"},
+    "education": {"id": "Pendidikan", "en": "Education"},
+    "kebugaran": {"id": "Kebugaran", "en": "Fitness"},
+    "fitness": {"id": "Kebugaran", "en": "Fitness"},
+    "health": {"id": "Kebugaran", "en": "Fitness"},
+    "kesehatan": {"id": "Kebugaran", "en": "Fitness"},
+    "utilitas": {"id": "Utilitas", "en": "Utilities"},
+    "utilities": {"id": "Utilitas", "en": "Utilities"},
+    "internet": {"id": "Internet", "en": "Internet"},
+    "telekomunikasi": {"id": "Telekomunikasi", "en": "Telecom"},
+    "telecom": {"id": "Telekomunikasi", "en": "Telecom"},
+    "lainnya": {"id": "Lainnya", "en": "Other"},
+    "other": {"id": "Lainnya", "en": "Other"},
+}
+
+BRAND_PRESETS = [
+    ("netflix", "#D91921", "#FFFFFF", "N"),
+    ("spotify", "#169B45", "#FFFFFF", "S"),
+    ("vidio", "#E04826", "#FFFFFF", "V"),
+    ("icloud", "#2574DB", "#FFFFFF", "iC"),
+    ("apple", "#2C2E33", "#FFFFFF", "A"),
+    ("chatgpt", "#0D8A6A", "#FFFFFF", "G"),
+    ("openai", "#0D8A6A", "#FFFFFF", "OA"),
+    ("claude", "#C05D38", "#FFFFFF", "C"),
+    ("youtube", "#CC181E", "#FFFFFF", "YT"),
+    ("disney", "#1B4DB8", "#FFFFFF", "D+"),
+    ("hbo", "#4534B8", "#FFFFFF", "M"),
+    ("prime", "#0378B5", "#FFFFFF", "P"),
+    ("amazon", "#C96A12", "#FFFFFF", "a"),
+    ("notion", "#27282C", "#FFFFFF", "N"),
+    ("figma", "#7C3AED", "#FFFFFF", "F"),
+    ("canva", "#0984A6", "#FFFFFF", "C"),
+    ("github", "#24292F", "#FFFFFF", "GH"),
+    ("google", "#2563EB", "#FFFFFF", "G"),
+    ("gemini", "#2563EB", "#FFFFFF", "G"),
+    ("microsoft", "#0070C9", "#FFFFFF", "M"),
+    ("office", "#C23B1F", "#FFFFFF", "O"),
+    ("adobe", "#C81E1E", "#FFFFFF", "Ad"),
+    ("dropbox", "#005CE6", "#FFFFFF", "Db"),
+    ("telkomsel", "#C81E1E", "#FFFFFF", "T"),
+    ("indihome", "#C81E1E", "#FFFFFF", "IH"),
+    ("biznet", "#1D4ED8", "#FFFFFF", "Bz"),
+    ("xl", "#1D4ED8", "#FFFFFF", "XL"),
+    ("gym", "#B45309", "#FFFFFF", "G"),
+    ("fitness", "#B45309", "#FFFFFF", "F"),
+    ("duolingo", "#438A16", "#FFFFFF", "D"),
+    ("linkedin", "#0A66C2", "#FFFFFF", "in"),
+    ("slack", "#611F69", "#FFFFFF", "Sl"),
+    ("zoom", "#0B5CFF", "#FFFFFF", "Z"),
+    ("viu", "#B86E08", "#FFFFFF", "Vu"),
+    ("wetv", "#D96A16", "#FFFFFF", "W"),
+]
+
+BRAND_FALLBACK_SWATCHES = [
+    ("#335C67", "#FFFFFF"),
+    ("#5A4E8C", "#FFFFFF"),
+    ("#9B4736", "#FFFFFF"),
+    ("#35684C", "#FFFFFF"),
+    ("#7C5832", "#FFFFFF"),
+    ("#355B8C", "#FFFFFF"),
+    ("#7A3E65", "#FFFFFF"),
+    ("#495361", "#FFFFFF"),
+]
+
+
+def _brand_initials(name):
+    parts = [p for p in (name or "").strip().split() if p]
+    if not parts:
+        return "?"
+    if len(parts) == 1:
+        return parts[0][0].upper()
+    return (parts[0][0] + parts[1][0]).upper()
+
+
+def get_brand_meta(name):
+    low = (name or "").strip().lower()
+    for key, bg, fg, label in BRAND_PRESETS:
+        if key in low:
+            return {"bg": bg, "fg": fg, "label": label}
+    h = 0
+    for ch in low:
+        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+    bg, fg = BRAND_FALLBACK_SWATCHES[h % len(BRAND_FALLBACK_SWATCHES)]
+    return {"bg": bg, "fg": fg, "label": _brand_initials(name)}
+
+
+@app.template_filter("brand_meta")
+def brand_meta_filter(name):
+    return get_brand_meta(name)
+
+
+@app.template_filter("localize_cycle")
+def localize_cycle_filter(cycle, lang="id"):
+    low = (cycle or "").strip().lower()
+    is_yr = any(k in low for k in ("tahun", "year", "annual"))
+    if lang == "en":
+        return "Yearly" if is_yr else "Monthly"
+    return "Tahunan" if is_yr else "Bulanan"
+
+
+@app.template_filter("localize_category")
+def localize_category_filter(category, lang="id"):
+    raw = (category or "").strip()
+    if not raw:
+        return "Other" if lang == "en" else "Lainnya"
+    mapped = CATEGORY_I18N.get(raw.lower())
+    if mapped:
+        return mapped.get(lang, raw)
+    return raw
+
+
+@app.template_filter("pluralize_service")
+def pluralize_service_filter(count, lang="id"):
+    try:
+        n = int(count)
+    except (TypeError, ValueError):
+        n = 0
+    if lang == "en":
+        return f"{n} service" if n == 1 else f"{n} services"
+    return f"{n} layanan"
+
+
+@app.template_filter("currency_parts")
+def currency_parts_filter(amount, currency="IDR"):
+    code = (currency or "IDR").upper()
+    sym = CURRENCY_SYMBOLS.get(code, f"{code} ").strip()
+    try:
+        val = float(amount)
+    except (TypeError, ValueError):
+        return {"prefix": sym, "digits": "0"}
+    if code in ("IDR", "JPY"):
+        digits = f"{int(round(val)):,}".replace(",", ".")
+    else:
+        digits = f"{val:,.2f}"
+    return {"prefix": sym, "digits": digits}
+
+
+def convert_currency(amount, from_currency="IDR", to_currency="IDR"):
+    src = (from_currency or "IDR").upper()
+    dst = (to_currency or "IDR").upper()
+    try:
+        val = float(amount)
+    except (TypeError, ValueError):
+        return 0.0
+    if not math.isfinite(val):
+        return 0.0
+    if src == dst:
+        return val
+    src_rate = CURRENCY_RATES_IDR.get(src, 1.0)
+    dst_rate = CURRENCY_RATES_IDR.get(dst, 1.0)
+    return val * (src_rate / dst_rate)
+
+
+def convert_to_idr(amount, currency="IDR"):
+    return convert_currency(amount, currency, "IDR")
+
+
+def _format_money_parts(amount, target_currency="IDR"):
+    code = (target_currency or "IDR").upper()
+    sym = CURRENCY_SYMBOLS.get(code, f"{code} ").strip()
+    try:
+        val = float(amount)
+    except (TypeError, ValueError):
+        val = 0.0
+    if not math.isfinite(val):
+        val = 0.0
+    sign = "-" if val < 0 else ""
+    abs_val = abs(val)
+    if code == "IDR":
+        rounded = int(round(abs_val))
+        digits = f"{rounded:,}".replace(",", ".")
+        return {"prefix": f"{sign}{sym}", "digits": digits, "raw": rounded, "decimals": 0, "currency": code}
+    if code == "JPY":
+        rounded = int(round(abs_val))
+        digits = f"{rounded:,}"
+        return {"prefix": f"{sign}{sym}", "digits": digits, "raw": rounded, "decimals": 0, "currency": code}
+    rounded = round(abs_val, 2)
+    digits = f"{rounded:,.2f}"
+    return {"prefix": f"{sign}{sym}", "digits": digits, "raw": rounded, "decimals": 2, "currency": code}
+
+
+@app.template_filter("idr_parts")
+def idr_parts_filter(amount, currency="IDR"):
+    return _format_money_parts(convert_to_idr(amount, currency), "IDR")
+
+
+@app.template_filter("display_money_parts")
+def display_money_parts_filter(amount, from_currency="IDR", to_currency=None):
+    dst = (to_currency or get_display_currency()).upper()
+    converted = convert_currency(amount, from_currency, dst)
+    return _format_money_parts(converted, dst)
+
 
 def get_current_lang():
     lang = session.get("lang", "id")
     return lang if lang in TRANSLATIONS else "id"
 
 
+def get_display_currency():
+    cur = (session.get("display_currency") or "IDR").upper()
+    return cur if cur in CURRENCY_RATES_IDR else "IDR"
+
+
 @app.context_processor
 def inject_auth_state():
-    """Menyediakan variabel auth_state dan terjemahan (lang, t) untuk seluruh template V3."""
+    """Menyediakan variabel auth_state, terjemahan (lang, t), dan display_currency untuk seluruh template V3."""
     user = gcal.get_current_user()
     signed_in = gcal.is_connected() and bool(user)
     is_guest = gcal.is_guest() if hasattr(gcal, "is_guest") else (bool(session.get("is_guest")) and not signed_in)
@@ -271,6 +516,8 @@ def inject_auth_state():
         },
         "lang": lang,
         "t": TRANSLATIONS[lang],
+        "display_currency": get_display_currency(),
+        "supported_currencies": tuple(CURRENCY_RATES_IDR.keys()),
     }
 
 
@@ -339,6 +586,18 @@ def index():
         total_yearly = total_monthly * 12
         due_count = 0
 
+    display_cur = get_display_currency()
+    total_monthly_display = 0.0
+    has_foreign = False
+    for sub in subscriptions:
+        cur = (sub.get("currency") or "IDR").upper()
+        if cur != display_cur:
+            has_foreign = True
+        conv_price = convert_currency(sub.get("price", 0), cur, display_cur)
+        is_yr = any(k in (sub.get("billing_cycle") or "").lower() for k in ("tahun", "year", "annual"))
+        total_monthly_display += (conv_price / 12.0) if is_yr else conv_price
+    total_yearly_display = total_monthly_display * 12.0
+
     categories = sorted({sub["category"] for sub in subscriptions})
 
     return render_template(
@@ -346,6 +605,9 @@ def index():
         subscriptions=subscriptions,
         total_monthly=total_monthly,
         total_yearly=total_yearly,
+        total_monthly_display=total_monthly_display,
+        total_yearly_display=total_yearly_display,
+        has_foreign=has_foreign,
         due_count=due_count,
         categories=categories,
         current_user=current_user,
@@ -845,6 +1107,18 @@ def api_set_language():
     session["lang"] = lang
     if request.is_json:
         return jsonify({"ok": True, "lang": lang})
+    return redirect(_safe_local_redirect(request.referrer))
+
+
+@app.route("/api/display-currency", methods=["POST"])
+def api_set_display_currency():
+    payload = request.get_json(silent=True) or {}
+    cur = (payload.get("currency") or request.form.get("currency") or "IDR").strip().upper()
+    if cur not in CURRENCY_RATES_IDR:
+        return jsonify({"ok": False, "error": "Unsupported currency"}), 400
+    session["display_currency"] = cur
+    if request.is_json:
+        return jsonify({"ok": True, "currency": cur})
     return redirect(_safe_local_redirect(request.referrer))
 
 

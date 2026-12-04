@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Riwayat Langganan – SubTrack{% endblock %}
+{% block title %}{{ t.history_title }} – SubTrack{% endblock %}
 
 {% block content %}
 {% from "_icons.html" import icon, category_icon %}
@@ -22,7 +22,7 @@
   {% if subscriptions %}
   <div class="section-head section-head--flush">
     <h2>{{ t.past_subs }}</h2>
-    <span>{{ subscriptions|length }} {{ t.services }}</span>
+    <span>{{ subscriptions|length|pluralize_service(lang) }}</span>
   </div>
 
   <div class="batch-bar batch-bar--spaced" id="batch-bar">
@@ -40,41 +40,50 @@
 
   <div class="list" id="sub-list">
     {% for sub in subscriptions %}
+    {% set bm = sub.name|brand_meta %}
+    {% set cur_code = (sub.currency or 'IDR')|upper %}
+    {% set disp_p = sub.price|display_money_parts(cur_code, display_currency) %}
     <article class="card card--muted">
       <div class="card__row">
         <label class="card__select" aria-label="Select {{ sub.name }}">
           <input type="checkbox" class="card__check" value="{{ sub.id }}">
         </label>
-        <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
+        <span class="brand-tile" style="background:{{ bm.bg }};color:{{ bm.fg }}" aria-hidden="true">{{ bm.label }}</span>
         <div class="card__title">
           <h3>{{ sub.name }}</h3>
-          <p>{{ sub.billing_cycle }} • {{ sub.category }}</p>
+          <div class="sub-row__meta">
+            <span class="sub-row__plan">{{ sub.billing_cycle|localize_cycle(lang) }}</span>
+            <span class="sub-row__cat">{{ sub.category|localize_category(lang) }}</span>
+          </div>
         </div>
-        <span class="card__price" data-price="{{ sub.price }}" data-currency="{{ sub.currency or 'IDR' }}">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
+        <div class="sub-row__amount">
+          <span class="card__price"><span class="cur-prefix">{{ disp_p.prefix }}</span><span class="cur-digits">{{ disp_p.digits }}</span></span>
+          {% if cur_code != display_currency %}<span class="sub-row__cadence"><span class="sub-row__orig">{{ sub.price|format_currency(cur_code) }}</span></span>{% endif %}
+        </div>
       </div>
       <div class="card__row card__row--foot">
         <span class="card__due">{{ t.ended_on }} {{ sub.ended_label }}</span>
         <div class="card__actions">
           <span class="badge badge--neutral">{{ t.ended_badge }}</span>
           <form method="POST" action="{{ url_for('history_restore', sub_id=sub.id) }}"
-                data-confirm="Aktifkan kembali {{ sub.name }}?"
-                data-confirm-title="Aktifkan kembali?"
-                data-confirm-text="{{ sub.name }} akan dikembalikan ke daftar langganan aktif."
-                data-confirm-ok="Ya, aktifkan"
+                data-confirm="{{ ('Reactivate ' ~ sub.name ~ '?') if lang == 'en' else ('Aktifkan kembali ' ~ sub.name ~ '?') }}"
+                data-confirm-title="{{ 'Reactivate subscription?' if lang == 'en' else 'Aktifkan kembali?' }}"
+                data-confirm-text="{{ (sub.name ~ ' will be restored to your active subscriptions.') if lang == 'en' else (sub.name ~ ' akan dikembalikan ke daftar langganan aktif.') }}"
+                data-confirm-ok="{{ 'Reactivate' if lang == 'en' else 'Ya, aktifkan' }}"
                 data-confirm-variant="primary"
-                data-toast="Langganan diaktifkan kembali">
-            <button type="submit" class="icon-btn icon-btn--small" aria-label="Aktifkan kembali {{ sub.name }}" title="Aktifkan kembali">
+                data-toast="{{ 'Subscription reactivated' if lang == 'en' else 'Langganan diaktifkan kembali' }}">
+            <button type="submit" class="icon-btn icon-btn--small" aria-label="{{ ('Reactivate ' ~ sub.name) if lang == 'en' else ('Aktifkan kembali ' ~ sub.name) }}" title="{{ 'Reactivate' if lang == 'en' else 'Aktifkan kembali' }}">
               {{ icon('restore', 15) }}
             </button>
           </form>
           <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}"
-                data-confirm="Pindahkan {{ sub.name }} ke Sampah?"
-                data-confirm-title="Pindahkan ke Sampah?"
-                data-confirm-text="{{ sub.name }} akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari."
-                data-confirm-ok="Ya, pindahkan"
-                data-toast="Dipindahkan ke Sampah">
+                data-confirm="{{ ('Move ' ~ sub.name ~ ' to Trash?') if lang == 'en' else ('Pindahkan ' ~ sub.name ~ ' ke Sampah?') }}"
+                data-confirm-title="{{ 'Move to Trash?' if lang == 'en' else 'Pindahkan ke Sampah?' }}"
+                data-confirm-text="{{ (sub.name ~ ' will be moved to Trash and permanently deleted after 30 days.') if lang == 'en' else (sub.name ~ ' akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari.') }}"
+                data-confirm-ok="{{ 'Move to Trash' if lang == 'en' else 'Ya, pindahkan' }}"
+                data-toast="{{ 'Moved to Trash' if lang == 'en' else 'Dipindahkan ke Sampah' }}">
             <input type="hidden" name="next" value="history">
-            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }} ke Sampah" title="Pindahkan ke Sampah">
+            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="{{ ('Move ' ~ sub.name ~ ' to Trash') if lang == 'en' else ('Hapus ' ~ sub.name ~ ' ke Sampah') }}" title="{{ 'Move to Trash' if lang == 'en' else 'Pindahkan ke Sampah' }}">
               {{ icon('trash', 15) }}
             </button>
           </form>
