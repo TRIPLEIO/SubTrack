@@ -170,3 +170,9 @@ Guest Mode works **100% offline/locally** without any Google credentials. To unl
    - `GOOGLE_CLIENT_ID`
    - `GOOGLE_CLIENT_SECRET`
    - `GOOGLE_REDIRECT_URI=http://127.0.0.1:5000/auth/google/callback`
+
+---
+
+## Design / Credits
+
+Visual direction and modular bento layout rhythm inspired by RonDesignLab.

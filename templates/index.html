@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}SubTrack – Langganan rapi, dompet terkendali{% endblock %}
+{% block title %}SubTrack – {{ t.tagline }}{% endblock %}
 
 {% block content %}
-{% from "_icons.html" import icon, category_icon, mascot %}
+{% from "_icons.html" import icon, category_icon, brand_mark %}
 
 <header class="topbar">
   <div class="brand-wrap">
@@ -10,13 +10,14 @@
             data-due-count="{{ due_count or 0 }}"
             aria-label="{{ 'Status SubTrack' if lang == 'id' else 'SubTrack Status' }}"
             title="{{ 'Klik untuk tips cepat' if lang == 'id' else 'Click for a quick tip' }}">
-      {{ mascot(28, 'alert' if due_count else 'calm') }}
+      {{ brand_mark(32, 'alert' if due_count else 'calm') }}
     </button>
-    <div>
+    <div class="brand-meta">
       <h1 class="brand">SubTrack</h1>
       <p class="tagline">{{ t.tagline }}</p>
     </div>
   </div>
+
   <div class="topbar__actions">
     <button type="button" class="icon-btn icon-btn--ghost" id="open-notif-btn" aria-label="{{ t.notif_title }}" title="{{ t.notif_title }}">
       {{ icon('bell', 18) }}
@@ -44,7 +45,10 @@
   <div class="status-strip">
     {% if auth_state.is_guest %}
     <span class="status-strip__text">
-      <strong>{{ t.guest_mode }}</strong> &middot; {{ t.guest_banner_desc }}
+      <span class="status-dot status-dot--local" aria-hidden="true"></span>
+      <strong>{{ t.guest_mode }}</strong>
+      <span class="status-strip__sep">&middot;</span>
+      <span>{{ t.guest_banner_desc }}</span>
     </span>
     <span class="status-strip__actions">
       <a href="{{ url_for('connect_calendar') }}" class="status-strip__link" id="guest-signin-prompt"
@@ -54,7 +58,10 @@
     </span>
     {% else %}
     <span class="status-strip__text">
-      {{ icon('calendar-check', 14) }} <strong>{{ current_user.name }}</strong> &middot; {{ t.calendar_active }}
+      <span class="status-dot status-dot--live" aria-hidden="true"></span>
+      <strong>{{ current_user.name }}</strong>
+      <span class="status-strip__sep">&middot;</span>
+      <span>{{ t.calendar_active }}</span>
     </span>
     <span class="status-strip__actions">
       <button type="button" class="status-strip__muted" id="open-auth-btn">{{ 'Sync' if lang == 'en' else 'Sinkron' }}</button>
@@ -64,32 +71,36 @@
   </div>
   {% endif %}
 
-  <!-- 3-Column KPI Strip (angka dihitung ulang oleh app.js) -->
-  <section class="kpi-strip" aria-label="{{ t.monthly_spending }}">
-    <div class="kpi-cell">
-      <div class="kpi-cell__head">
+  <!-- Modular 3-Card Bento KPI Strip (totals calculated by app.js) -->
+  <section class="kpi-bento" aria-label="{{ t.monthly_spending }}">
+    <article class="bento-card bento-card--primary">
+      <div class="bento-card__head">
         <span class="kpi-label">{{ t.monthly_spending }}</span>
         <span class="kpi-period" id="period">&nbsp;</span>
       </div>
       <p class="kpi-value kpi-value--primary">
         <span id="total-monthly">Rp 0</span><span class="kpi-unit">{{ t.per_month }}</span>
       </p>
-    </div>
+    </article>
 
-    <div class="kpi-cell">
-      <span class="kpi-label">{{ t.yearly_estimate }}</span>
+    <article class="bento-card">
+      <div class="bento-card__head">
+        <span class="kpi-label">{{ t.yearly_estimate }}</span>
+      </div>
       <p class="kpi-value">
         <strong id="total-yearly">Rp 0</strong>
       </p>
       <p class="kpi-note" id="fx-note" hidden>{{ t.fx_note }}</p>
-    </div>
+    </article>
 
-    <div class="kpi-cell">
-      <span class="kpi-label">{{ t.active_subs }}</span>
+    <article class="bento-card">
+      <div class="bento-card__head">
+        <span class="kpi-label">{{ t.active_subs }}</span>
+      </div>
       <p class="kpi-value">
         <strong id="total-count">{{ subscriptions|length }} {{ t.services }}</strong>
       </p>
-    </div>
+    </article>
   </section>
 
   {% if subscriptions %}
@@ -147,7 +158,7 @@
     <span id="sort-label">{{ t.sort_date }}</span>
   </div>
 
-  <div class="list sub-table" id="sub-list">
+  <div class="list sub-stack" id="sub-list">
     {% for sub in subscriptions %}
     <article class="card sub-row"
              data-id="{{ sub.id }}"
@@ -158,9 +169,6 @@
              data-currency="{{ sub.currency or 'IDR' }}"
              data-date="{{ sub.next_billing_date }}">
       <div class="sub-row__main">
-        <label class="card__select" aria-label="Select {{ sub.name }}">
-          <input type="checkbox" class="card__check" value="{{ sub.id }}">
-        </label>
         <span class="service-icon">{{ category_icon(sub.category, 16) }}</span>
         <div class="card__title">
           <h3>{{ sub.name }}</h3>
@@ -182,6 +190,9 @@
       <span class="card__price">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
 
       <div class="card__actions">
+        <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}" title="Edit">
+          {{ icon('edit', 15) }}
+        </a>
         <form method="POST" action="{{ url_for('archive', sub_id=sub.id) }}"
               data-confirm="Akhiri langganan {{ sub.name }}?"
               data-confirm-title="Simpan ke Riwayat?"
@@ -193,9 +204,6 @@
             {{ icon('archive', 15) }}
           </button>
         </form>
-        <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}" title="Edit">
-          {{ icon('edit', 15) }}
-        </a>
         <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}" data-confirm="Pindahkan {{ sub.name }} ke Sampah?"
               data-confirm-title="Pindahkan ke Sampah?"
               data-confirm-text="{{ sub.name }} akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari."
@@ -205,6 +213,9 @@
             {{ icon('trash', 15) }}
           </button>
         </form>
+        <label class="card__select" aria-label="Select {{ sub.name }}">
+          <input type="checkbox" class="card__check" value="{{ sub.id }}">
+        </label>
       </div>
     </article>
     {% endfor %}
@@ -215,7 +226,7 @@
   {% else %}
 
   <section class="empty">
-    <div class="empty__icon">{{ icon('calendar-check', 36) }}</div>
+    <div class="empty__icon">{{ icon('calendar-check', 34) }}</div>
     <h2>{{ t.empty_title }}</h2>
     <p>{{ t.empty_desc }}</p>
     <a class="btn-add-primary empty__cta" href="{{ url_for('add') }}">
