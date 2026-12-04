@@ -1,10 +1,15 @@
 (function () {
   'use strict';
 
+  var IS_EN = document.documentElement.lang === 'en';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var HIDE = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;';
-  var FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  var FULL = IS_EN
+    ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var DOW = IS_EN
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
   function svg(path, size, cls) {
     return '<svg class="icon ' + (cls || '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
@@ -105,10 +110,15 @@
     });
     btn.addEventListener('keydown', function (e) {
       var isOpen = root.classList.contains('is-open'), n = sel.options.length;
+      if (!n) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         if (!isOpen) return open();
-        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        var dir = e.key === 'ArrowDown' ? 1 : -1;
+        for (var tries = 0; tries < n; tries++) {
+          active = (active + dir + n) % n;
+          if (!sel.options[active].disabled) break;
+        }
         mark();
       } else if ((e.key === 'Enter' || e.key === ' ') && isOpen) {
         e.preventDefault();
@@ -138,6 +148,7 @@
     var btn = el('button', 'dp__btn');
     btn.type = 'button';
     btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
     var pop = el('div', 'dp__pop');
     pop.setAttribute('role', 'dialog');
     root.appendChild(btn);
@@ -148,22 +159,24 @@
     function label() {
       var d = parse(inp.value);
       btn.innerHTML = '<span class="dp__label"></span>' + CAL;
-      btn.firstChild.textContent = d ? d.getDate() + ' ' + FULL[d.getMonth()] + ' ' + d.getFullYear() : 'Pilih tanggal';
+      btn.firstChild.textContent = d ? d.getDate() + ' ' + FULL[d.getMonth()] + ' ' + d.getFullYear() : (IS_EN ? 'Select date' : 'Pilih tanggal');
     }
     function render() {
       var y = view.getFullYear(), m = view.getMonth(), sel = parse(inp.value), t = new Date();
       t = new Date(t.getFullYear(), t.getMonth(), t.getDate());
       var offset = (new Date(y, m, 1).getDay() + 6) % 7; // minggu mulai Senin
-      var html = '<div class="dp__head"><button type="button" class="dp__nav" data-nav="-1" aria-label="Bulan sebelumnya">' + PREV + '</button>' +
+      var prevLbl = IS_EN ? 'Previous month' : 'Bulan sebelumnya';
+      var nextLbl = IS_EN ? 'Next month' : 'Bulan berikutnya';
+      var html = '<div class="dp__head"><button type="button" class="dp__nav" data-nav="-1" aria-label="' + prevLbl + '">' + PREV + '</button>' +
         '<span>' + FULL[m] + ' ' + y + '</span>' +
-        '<button type="button" class="dp__nav" data-nav="1" aria-label="Bulan berikutnya">' + NEXT + '</button></div><div class="dp__grid">';
+        '<button type="button" class="dp__nav" data-nav="1" aria-label="' + nextLbl + '">' + NEXT + '</button></div><div class="dp__grid">';
       DOW.forEach(function (d) { html += '<span class="dp__dow">' + d + '</span>'; });
       for (var i = 0; i < 42; i++) {
         var d = new Date(y, m, 1 - offset + i);
         var cls = 'dp__day' + (d.getMonth() !== m ? ' is-out' : '') + (+d === +t ? ' is-today' : '') + (sel && +d === +sel ? ' is-sel' : '');
         html += '<button type="button" class="' + cls + '" data-d="' + iso(d) + '">' + d.getDate() + '</button>';
       }
-      pop.innerHTML = html + '</div><div class="dp__foot"><button type="button" class="dp__link" data-today="1">Hari ini</button></div>';
+      pop.innerHTML = html + '</div><div class="dp__foot"><button type="button" class="dp__link" data-today="1">' + (IS_EN ? 'Today' : 'Hari ini') + '</button></div>';
     }
     function setValue(v) {
       inp.value = v;
@@ -214,11 +227,11 @@
         '<div class="modal__icon' + (isPrimary ? ' modal__icon--primary' : '') + '">' + iconMarkup + '</div><h2 id="modal-title" class="modal__title"></h2><p id="modal-text" class="modal__text"></p>' +
         '<div class="modal__actions"><button type="button" class="btn btn--secondary" data-r="0"></button>' +
         '<button type="button" class="btn ' + (isPrimary ? 'btn--primary' : 'btn--danger') + '" data-r="1"></button></div></div>';
-      root.querySelector('.modal__title').textContent = o.title || 'Yakin?';
+      root.querySelector('.modal__title').textContent = o.title || (IS_EN ? 'Are you sure?' : 'Yakin?');
       root.querySelector('.modal__text').textContent = o.text || '';
       var btns = root.querySelectorAll('button');
-      btns[0].textContent = o.cancel || 'Batal';
-      btns[1].textContent = o.ok || 'Ya, lanjut';
+      btns[0].textContent = o.cancel || (IS_EN ? 'Cancel' : 'Batal');
+      btns[1].textContent = o.ok || (IS_EN ? 'Continue' : 'Ya, lanjut');
       document.body.appendChild(root);
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(function () { root.classList.add('is-open'); btns[0].focus(); }); // fokus awal di "Batal" (lebih aman)
@@ -293,26 +306,37 @@
     });
   });
 
-  // Form tambah/edit: pesan kolom wajib dalam bahasa Indonesia (menggantikan balon bawaan browser)
+  // Form tambah/edit: validasi klien (menggantikan balon bawaan browser)
   var theForm = document.querySelector('form.form');
   if (theForm) {
     theForm.noValidate = true;
-    var MSG = { name: 'Nama layanan belum diisi', price_display: 'Harga belum diisi' };
+    var MSG = IS_EN
+      ? { name: 'Service name is required', price_display: 'Price is required' }
+      : { name: 'Nama layanan belum diisi', price_display: 'Harga belum diisi' };
     theForm.addEventListener('submit', function (e) {
       var bad = null;
-      Array.prototype.some.call(theForm.elements, function (x) {
-        if (x.willValidate && !x.checkValidity()) { bad = x; return true; }
-        return false;
-      });
+      var nameInput = document.getElementById('name');
+      if (nameInput && !nameInput.value.trim()) {
+        bad = nameInput;
+      }
+      if (!bad) {
+        Array.prototype.some.call(theForm.elements, function (x) {
+          if (x.willValidate && !x.checkValidity()) { bad = x; return true; }
+          return false;
+        });
+      }
       if (!bad && !e.defaultPrevented) {
-        queueToast((theForm.getAttribute('action') || '').indexOf('/edit/') !== -1 ? 'Langganan diperbarui' : 'Langganan ditambahkan');
+        var isEdit = (theForm.getAttribute('action') || '').indexOf('/edit/') !== -1;
+        queueToast(IS_EN
+          ? (isEdit ? 'Subscription updated' : 'Subscription added')
+          : (isEdit ? 'Langganan diperbarui' : 'Langganan ditambahkan'));
         return;
       }
       e.preventDefault();
       var field = bad || document.getElementById('price_display');   // e.defaultPrevented tanpa 'bad' = harga tidak valid
       (field.closest('.money__box') || field).classList.add('is-invalid');
       field.focus();
-      toast(MSG[field.id] || 'Lengkapi kolom yang wajib diisi', 'error');
+      toast(MSG[field.id] || (IS_EN ? 'Please complete all required fields' : 'Lengkapi kolom yang wajib diisi'), 'error');
     });
     theForm.addEventListener('input', function (e) {
       e.target.classList.remove('is-invalid');

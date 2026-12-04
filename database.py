@@ -1,15 +1,24 @@
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subscriptions.db")
 TRASH_RETENTION_DAYS = 30
 
 
+@contextmanager
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db():
@@ -253,7 +262,7 @@ def archive_subscription(sub_id, user_email):
         conn.execute(
             """
             UPDATE subscriptions
-            SET status = 'archived', ended_at = ?
+            SET status = 'archived', ended_at = ?, gcal_event_id = NULL, sync_status = 'Local Only'
             WHERE id = ? AND user_email = ?
             """,
             (today_iso, sub_id, user_email),
@@ -282,8 +291,10 @@ def move_to_trash(sub_id, user_email):
             UPDATE subscriptions
             SET previous_status = COALESCE(status, 'active'),
                 status = 'trashed',
-                deleted_at = ?
-            WHERE id = ? AND user_email = ?
+                deleted_at = ?,
+                gcal_event_id = NULL,
+                sync_status = 'Local Only'
+            WHERE id = ? AND user_email = ? AND COALESCE(status, 'active') != 'trashed'
             """,
             (today_iso, sub_id, user_email),
         )
@@ -295,7 +306,10 @@ def restore_from_trash(sub_id, user_email):
         conn.execute(
             """
             UPDATE subscriptions
-            SET status = COALESCE(previous_status, 'active'),
+            SET status = CASE
+                    WHEN previous_status IN ('active', 'archived') THEN previous_status
+                    ELSE 'active'
+                END,
                 deleted_at = NULL,
                 previous_status = NULL
             WHERE id = ? AND user_email = ? AND status = 'trashed'
@@ -307,6 +321,13 @@ def restore_from_trash(sub_id, user_email):
 
 def delete_subscription(sub_id, user_email):
     with get_connection() as conn:
+        conn.execute(
+            """
+            DELETE FROM notifications
+            WHERE subscription_id = ? AND user_email = ?
+            """,
+            (sub_id, user_email),
+        )
         conn.execute(
             """
             DELETE FROM subscriptions
@@ -321,12 +342,70 @@ def empty_trash(user_email):
     with get_connection() as conn:
         conn.execute(
             """
+            DELETE FROM notifications
+            WHERE user_email = ?
+              AND subscription_id IN (
+                  SELECT id FROM subscriptions
+                  WHERE user_email = ? AND status = 'trashed'
+              )
+            """,
+            (user_email, user_email),
+        )
+        conn.execute(
+            """
             DELETE FROM subscriptions
             WHERE user_email = ? AND status = 'trashed'
             """,
             (user_email,),
         )
         conn.commit()
+
+
+def restore_user_records(user_email, records):
+    """Replace all subscription records for user_email from a validated backup list."""
+    with get_connection() as conn:
+        conn.execute(
+            "DELETE FROM notifications WHERE user_email = ?",
+            (user_email,),
+        )
+        conn.execute(
+            "DELETE FROM subscriptions WHERE user_email = ?",
+            (user_email,),
+        )
+        inserted = 0
+        for rec in records:
+            status = rec.get("status")
+            if status not in ("active", "archived", "trashed"):
+                status = "active"
+            prev_status = rec.get("previous_status")
+            if prev_status not in ("active", "archived", None):
+                prev_status = None
+            conn.execute(
+                """
+                INSERT INTO subscriptions (
+                    user_email, name, price, currency, category, billing_cycle,
+                    next_billing_date, gcal_event_id, status, ended_at,
+                    deleted_at, previous_status, sync_status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 'Local Only')
+                """,
+                (
+                    user_email,
+                    rec["name"],
+                    rec["price"],
+                    rec["currency"],
+                    rec["category"],
+                    rec["billing_cycle"],
+                    rec["next_billing_date"],
+                    status,
+                    rec.get("ended_at"),
+                    rec.get("deleted_at"),
+                    prev_status,
+                ),
+            )
+            inserted += 1
+        conn.commit()
+        return inserted
 
 
 NOTIFICATION_MILESTONES = (
@@ -362,6 +441,18 @@ def sync_notifications_for_user(user_email, subscriptions, today_date=None):
     now_iso = datetime.now().isoformat(timespec="seconds")
 
     with get_connection() as conn:
+        for sub in subscriptions or []:
+            due_str = sub.get("next_billing_date") or ""
+            sub_id = sub.get("id")
+            if sub_id is not None and due_str:
+                conn.execute(
+                    """
+                    DELETE FROM notifications
+                    WHERE user_email = ? AND subscription_id = ? AND due_date != ?
+                    """,
+                    (user_email, sub_id, due_str),
+                )
+
         existing_rows = conn.execute(
             "SELECT notif_key FROM notifications WHERE user_email = ?",
             (user_email,),
@@ -412,20 +503,31 @@ def sync_notifications_for_user(user_email, subscriptions, today_date=None):
 
 def get_notifications(user_email, include_dismissed=False):
     with get_connection() as conn:
+        active_filter = """
+            AND (
+                subscription_id IS NULL
+                OR EXISTS (
+                    SELECT 1 FROM subscriptions s
+                    WHERE s.id = notifications.subscription_id
+                      AND s.user_email = notifications.user_email
+                      AND (s.status IS NULL OR s.status = 'active')
+                )
+            )
+        """
         if include_dismissed:
             rows = conn.execute(
-                """
+                f"""
                 SELECT * FROM notifications
-                WHERE user_email = ?
+                WHERE user_email = ? {active_filter}
                 ORDER BY id DESC
                 """,
                 (user_email,),
             ).fetchall()
         else:
             rows = conn.execute(
-                """
+                f"""
                 SELECT * FROM notifications
-                WHERE user_email = ? AND is_dismissed = 0
+                WHERE user_email = ? AND is_dismissed = 0 {active_filter}
                 ORDER BY id DESC
                 """,
                 (user_email,),

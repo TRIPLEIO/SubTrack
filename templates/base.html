@@ -3,13 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F8F7">
+  <meta name="theme-color" content="#F8FAFC" id="meta-theme-color">
   <title>{% block title %}SubTrack{% endblock %}</title>
   <script>
     (function () {
       try {
         var t = localStorage.getItem('subtrack-theme');
-        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var mc = document.getElementById('meta-theme-color');
+          if (mc) mc.setAttribute('content', '#0B0F19');
+        }
         var a = localStorage.getItem('subtrack-accent');
         document.documentElement.setAttribute('data-accent', /^(blue|pink|yellow)$/.test(a || '') ? a : 'blue');
       } catch (e) {}
@@ -17,7 +21,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">  
 </head>

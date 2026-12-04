@@ -223,13 +223,16 @@
             window.stNotifications.syncLocal(ids);
           }
           if (window.stUI && window.stUI.toast) {
-            window.stUI.toast('Dismissed ' + res.data.updated_count + ' notification(s)');
+            var count = res.data.updated_count;
+            window.stUI.toast(IS_EN
+              ? ('Dismissed ' + count + ' notification(s)')
+              : ('Menutup ' + count + ' notifikasi'));
           }
         })
         .catch(function (err) {
           syncBulkState();
           if (window.stUI && window.stUI.toast) {
-            window.stUI.toast(err.message || 'Bulk dismiss failed', 'error');
+            window.stUI.toast(err.message || (IS_EN ? 'Bulk dismiss failed' : 'Gagal menutup notifikasi'), 'error');
           }
         });
     }
@@ -307,8 +310,16 @@
       dueCount++;
       if (badge) {
         badge.hidden = false;
-        if (days < 0) { badge.textContent = IS_EN ? 'Overdue' : 'Terlewat'; badge.classList.add('badge--overdue'); }
-        else badge.textContent = 'H-' + days;
+        if (days < 0) {
+          badge.textContent = IS_EN ? 'Overdue' : 'Terlewat';
+          badge.classList.add('badge--overdue');
+        } else if (days === 0) {
+          badge.textContent = IS_EN ? 'Today' : 'Hari ini';
+          badge.classList.add('badge--overdue');
+        } else {
+          badge.textContent = 'H-' + days;
+          if (days <= 1) badge.classList.add('badge--overdue');
+        }
       }
     }
   });
@@ -317,6 +328,7 @@
   if ($('total-yearly')) $('total-yearly').textContent = rupiah(totalMonthly * 12);
   if ($('total-count')) $('total-count').textContent = cards.length + (IS_EN ? ' services' : ' layanan');
   if ($('fx-note')) $('fx-note').hidden = !hasForeign;
+  if ($('mascot-btn')) $('mascot-btn').setAttribute('data-due-count', String(dueCount));
 
   /* ---------- Filter, pencarian, urutan ---------- */
   var state = { cycle: 'all', due: false, q: '', cat: 'all', sort: 'date' };
@@ -355,8 +367,10 @@
       if (ok) visible++;
     });
     cards.slice().sort(comparators[state.sort]).forEach(function (c) { list.appendChild(c); });
+    list.hidden = visible === 0;
     if (noResults) noResults.hidden = visible !== 0;
     if (sortLabel) sortLabel.textContent = SORT_LABELS[state.sort];
+    if (window.stBatchSync) window.stBatchSync();
   }
 
   chips.forEach(function (chip) {

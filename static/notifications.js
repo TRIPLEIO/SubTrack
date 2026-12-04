@@ -152,24 +152,41 @@
         var readBtn = card.querySelector('[data-notif-read]');
         if (readBtn) {
           readBtn.addEventListener('click', function () {
+            readBtn.disabled = true;
             fetch('/api/notifications/' + a.id + '/read', { method: 'POST' })
-              .then(function () {
+              .then(function (r) {
+                if (!r.ok) throw new Error('Failed to mark read');
                 a.is_read = 1;
                 render();
+              })
+              .catch(function () {
+                readBtn.disabled = false;
+                if (window.stUI && window.stUI.toast) {
+                  window.stUI.toast(IS_EN ? 'Failed to mark notification as read' : 'Gagal menandai notifikasi dibaca', 'error');
+                }
               });
           });
         }
         var dismissBtn = card.querySelector('[data-notif-dismiss]');
         if (dismissBtn) {
           dismissBtn.addEventListener('click', function () {
+            dismissBtn.disabled = true;
             fetch('/api/notifications/bulk-dismiss', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ids: [a.id] })
-            }).then(function () {
-              serverAlerts = serverAlerts.filter(function (x) { return x.id !== a.id; });
-              render();
-            });
+            })
+              .then(function (r) {
+                if (!r.ok) throw new Error('Failed to dismiss');
+                serverAlerts = serverAlerts.filter(function (x) { return x.id !== a.id; });
+                render();
+              })
+              .catch(function () {
+                dismissBtn.disabled = false;
+                if (window.stUI && window.stUI.toast) {
+                  window.stUI.toast(IS_EN ? 'Failed to dismiss notification' : 'Gagal menutup notifikasi', 'error');
+                }
+              });
           });
         }
         body.appendChild(card);
@@ -185,10 +202,20 @@
   var markAllBtn = $('notif-mark-all');
   if (markAllBtn) {
     markAllBtn.addEventListener('click', function () {
+      markAllBtn.disabled = true;
       fetch('/api/notifications/read-all', { method: 'POST' })
-        .then(function () {
+        .then(function (r) {
+          if (!r.ok) throw new Error('Failed to mark all read');
           serverAlerts.forEach(function (x) { x.is_read = 1; });
           render();
+        })
+        .catch(function () {
+          if (window.stUI && window.stUI.toast) {
+            window.stUI.toast(IS_EN ? 'Failed to mark all notifications as read' : 'Gagal menandai semua dibaca', 'error');
+          }
+        })
+        .finally(function () {
+          markAllBtn.disabled = false;
         });
     });
   }
