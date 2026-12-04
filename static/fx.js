@@ -383,19 +383,4 @@
     node.textContent = rupiah(0);
     requestAnimationFrame(step);
   });
-
-  // Kilau di kartu ringkasan mengikuti jari / kursor
-  var summary = document.querySelector('.summary');
-  if (summary) {
-    var raf = 0;
-    summary.addEventListener('pointermove', function (e) {
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        var r = summary.getBoundingClientRect();
-        summary.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
-        summary.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
-        raf = 0;
-      });
-    });
-  }
 })();

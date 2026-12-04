@@ -1,7 +1,10 @@
+import base64
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta
-from flask import session
+from cryptography.fernet import Fernet, InvalidToken
+from flask import current_app, has_app_context, session
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
@@ -13,6 +16,8 @@ if not os.environ.get("RENDER") and not os.environ.get("PYTHONANYWHERE_DOMAIN"):
 
 # Mencegah error jika Google mengembalikan urutan scope yang sedikit berbeda
 os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
+
+DEFAULT_DEV_SECRET_KEY = "subtrack-dev-secret-key"
 
 SCOPES = [
     "openid",
@@ -26,6 +31,43 @@ GUEST_USER = {
     "name": "Guest",
     "is_guest": True,
 }
+
+
+def _get_secret_key():
+    """Mengambil secret key aktif dari Flask app atau environment dengan fallback lokal deterministik."""
+    if has_app_context() and current_app.secret_key:
+        key = current_app.secret_key
+        return key.decode("utf-8") if isinstance(key, bytes) else str(key)
+    return (
+        os.environ.get("SECRET_KEY")
+        or os.environ.get("FLASK_SECRET_KEY")
+        or DEFAULT_DEV_SECRET_KEY
+    )
+
+
+def _get_fernet():
+    """Menurunkan kunci Fernet 32-byte URL-safe base64 secara deterministik dari SECRET_KEY."""
+    digest = hashlib.sha256(_get_secret_key().encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _encrypt_token(token_payload):
+    """Mengenkripsi payload JSON token Google sebelum disimpan ke Flask session."""
+    serialized = json.dumps(token_payload) if isinstance(token_payload, dict) else str(token_payload)
+    return _get_fernet().encrypt(serialized.encode("utf-8")).decode("ascii")
+
+
+def _decrypt_token(raw_token):
+    """Mendekripsi token Google dari Flask session dengan fallback aman jika rusak/kunci berubah."""
+    if not raw_token or not isinstance(raw_token, (str, bytes)):
+        return None
+    try:
+        token_bytes = raw_token.encode("ascii") if isinstance(raw_token, str) else raw_token
+        plaintext = _get_fernet().decrypt(token_bytes)
+        data = json.loads(plaintext.decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except (InvalidToken, ValueError, TypeError, UnicodeError, Exception):
+        return None
 
 
 def is_configured():
@@ -50,17 +92,39 @@ def _create_flow(redirect_uri, state=None, code_verifier=None):
 
 
 def get_credentials():
-    """Membaca token Google milik user dari Flask session."""
-    token_info = session.get("gcal_token")
-    if not token_info:
+    """Membaca dan mendekripsi token Google milik user dari Flask session secara aman."""
+    raw_token = session.get("gcal_token")
+    if not raw_token:
         return None
 
-    creds = Credentials.from_authorized_user_info(token_info, SCOPES)
-    if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-        session["gcal_token"] = json.loads(creds.to_json())
+    token_info = _decrypt_token(raw_token)
+    if not token_info:
+        session.pop("gcal_token", None)
+        return None
 
-    return creds if (creds and creds.valid) else None
+    try:
+        creds = Credentials.from_authorized_user_info(token_info, SCOPES)
+    except Exception:
+        session.pop("gcal_token", None)
+        return None
+
+    if creds and creds.expired:
+        if creds.refresh_token:
+            try:
+                creds.refresh(Request())
+                session["gcal_token"] = _encrypt_token(creds.to_json())
+            except Exception:
+                session.pop("gcal_token", None)
+                return None
+        else:
+            session.pop("gcal_token", None)
+            return None
+
+    if creds and creds.valid:
+        return creds
+
+    session.pop("gcal_token", None)
+    return None
 
 
 def get_current_user():
@@ -90,8 +154,11 @@ def is_connected():
 
 
 def logout():
-    """Menghapus sesi login dan token Google user saat ini."""
+    """Menghapus sesi login dan token Google user saat ini dengan mempertahankan bahasa."""
+    lang = session.get("lang")
     session.clear()
+    if lang:
+        session["lang"] = lang
 
 
 def get_auth_url(redirect_uri):
@@ -105,11 +172,11 @@ def get_auth_url(redirect_uri):
 
 
 def save_token_from_callback(authorization_response, redirect_uri, state, code_verifier):
-    """Menyimpan token dan mengambil email + nama user dari Google."""
+    """Menyimpan token terenkripsi dan mengambil email + nama user dari Google."""
     flow = _create_flow(redirect_uri, state=state, code_verifier=code_verifier)
     flow.fetch_token(authorization_response=authorization_response)
     creds = flow.credentials
-    session["gcal_token"] = json.loads(creds.to_json())
+    session["gcal_token"] = _encrypt_token(creds.to_json())
 
     # Ambil info profil (email & nama) untuk memisahkan data per user
     oauth2_service = build("oauth2", "v2", credentials=creds)
