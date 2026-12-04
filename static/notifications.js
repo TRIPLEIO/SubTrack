@@ -272,7 +272,7 @@
     }
   };
 
-  if ($('notif-list')) {
+  if ($('notif-list') && window.location.pathname !== '/login') {
     fetch('/api/notifications')
       .then(function (r) { return r.ok ? r.json() : { notifications: [] }; })
       .then(function (data) {

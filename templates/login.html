@@ -1,12 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Masuk – SubTrack{% endblock %}
+{% block title %}{{ 'Sign in' if lang == 'en' else 'Masuk' }} – SubTrack{% endblock %}
 
 {% block content %}
-{% from "_icons.html" import icon %}
+{% from "_icons.html" import icon, brand_mark %}
 <main class="login-shell">
   <section class="login-card" aria-labelledby="login-title">
     <div class="login-card__brand">
-      <span class="login-card__badge">SubTrack</span>
+      <div class="login-card__mark">
+        {{ brand_mark(32, 'calm') }}
+        <span class="login-card__wordmark">SubTrack</span>
+      </div>
       <h1 id="login-title" class="login-card__title">{{ t.tagline }}</h1>
       <p class="login-card__sub">
         {{ t.login_desc }}

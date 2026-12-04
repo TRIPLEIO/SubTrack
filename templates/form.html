@@ -5,10 +5,13 @@
 {% from "_icons.html" import icon %}
 
 {% set currencies = [('IDR', 'Rupiah'), ('USD', 'Dolar AS'), ('EUR', 'Euro'), ('GBP', 'Poundsterling'), ('CNY', 'Yuan'), ('JPY', 'Yen')] %}
-{% set cur = subscription.currency if (subscription and subscription.currency) else 'IDR' %}
+{% set vals = form_values if form_values is defined and form_values else subscription %}
+{% set cur = vals.currency if (vals and vals.currency) else 'IDR' %}
 {% set categories = ['Hiburan', 'Musik', 'Cloud', 'Produktivitas', 'Pendidikan', 'Lainnya'] %}
-{% set is_yearly = subscription and ((subscription.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual']) %}
-{% if subscription %}
+{% set is_yearly = vals and ((vals.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual']) %}
+{% if form_values is defined and form_values %}
+  {% set price_val = form_values.price %}
+{% elif subscription %}
   {% set price_val = subscription.price|int if subscription.price == subscription.price|int else subscription.price %}
 {% else %}
   {% set price_val = '' %}
@@ -36,7 +39,7 @@
     <div class="field">
       <label for="name">{{ t.service_name }}</label>
       <input type="text" id="name" name="name" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Netflix" required maxlength="80"
-             value="{{ subscription.name if subscription else '' }}">
+             value="{{ vals.name if vals else '' }}">
     </div>
 
     <div class="field">
@@ -73,18 +76,18 @@
     <div class="field">
       <label for="next_billing_date">{{ t.next_billing }}</label>
       <input type="date" id="next_billing_date" name="next_billing_date" required
-             value="{{ subscription.next_billing_date if subscription else '' }}">
+             value="{{ vals.next_billing_date if vals else '' }}">
     </div>
 
     <div class="field">
       <label for="category">{{ t.category }}</label>
       <select id="category" name="category" required>
         {% for c in categories %}
-        <option value="{{ c }}" {% if subscription and subscription.category == c %}selected{% endif %}>{{ c }}</option>
+        <option value="{{ c }}" {% if vals and vals.category == c %}selected{% endif %}>{{ c }}</option>
         {% endfor %}
         {# Pertahankan kategori lama yang tidak ada di daftar standar #}
-        {% if subscription and subscription.category not in categories %}
-        <option value="{{ subscription.category }}" selected>{{ subscription.category }}</option>
+        {% if vals and vals.category and vals.category not in categories %}
+        <option value="{{ vals.category }}" selected>{{ vals.category }}</option>
         {% endif %}
       </select>
     </div>

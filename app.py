@@ -1,9 +1,12 @@
 import csv
+import hmac
 import io
 import json
+import math
 import os
 from datetime import date, datetime
 from functools import wraps
+from urllib.parse import urlparse
 from flask import (
     Flask,
     Response,
@@ -23,8 +26,35 @@ try:
 except ImportError:
     reminder = None
 
+DEFAULT_DEV_SECRET_KEY = "subtrack-dev-secret-key"
+
+
+def _is_production_https():
+    """Aktifkan Secure cookie hanya saat production/HTTPS agar localhost HTTP tetap lancar."""
+    explicit = (os.environ.get("SESSION_COOKIE_SECURE") or "").strip().lower()
+    if explicit in ("1", "true", "yes"):
+        return True
+    if explicit in ("0", "false", "no"):
+        return False
+    return bool(
+        os.environ.get("RENDER")
+        or os.environ.get("PYTHONANYWHERE_DOMAIN")
+        or (os.environ.get("FLASK_ENV") or "").strip().lower() == "production"
+        or (os.environ.get("ENV") or "").strip().lower() == "production"
+    )
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "subtrack-dev-secret-key")
+app.secret_key = (
+    os.environ.get("SECRET_KEY")
+    or os.environ.get("FLASK_SECRET_KEY")
+    or DEFAULT_DEV_SECRET_KEY
+)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=_is_production_https(),
+)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 db.init_db()
@@ -337,10 +367,17 @@ def connect_calendar():
 
 @app.route("/oauth2callback")
 def oauth2callback():
+    expected_state = session.pop("oauth_state", None)
+    code_verifier = session.pop("code_verifier", None)
+    provided_state = request.args.get("state") or ""
+    state_valid = bool(expected_state) and hmac.compare_digest(
+        str(expected_state), str(provided_state)
+    )
     if (
         not gcal.is_configured()
         or request.args.get("error")
         or not request.args.get("code")
+        or not state_valid
     ):
         return redirect(url_for("index" if gcal.get_current_user() else "login"))
     was_guest = bool(session.get("is_guest"))
@@ -349,8 +386,8 @@ def oauth2callback():
         gcal.save_token_from_callback(
             request.url,
             redirect_uri,
-            session.get("oauth_state"),
-            session.get("code_verifier"),
+            expected_state,
+            code_verifier,
         )
     except Exception as e:
         print("Gagal menyelesaikan Google OAuth callback:", e)
@@ -386,8 +423,8 @@ def _parse_subscription_form(form, default_currency="IDR"):
         price = float(raw_price)
     except (TypeError, ValueError):
         return None, "Harga tidak valid." if get_current_lang() == "id" else "Invalid price."
-    if price < 0 or price != price:  # reject negative or NaN
-        return None, "Harga tidak boleh negatif." if get_current_lang() == "id" else "Price must be zero or positive."
+    if not math.isfinite(price) or price < 0:
+        return None, "Harga tidak boleh negatif atau tak terhingga." if get_current_lang() == "id" else "Price must be a valid non-negative number."
 
     currency = (form.get("currency") or default_currency or "IDR").strip().upper()
     if currency not in CURRENCY_SYMBOLS:
@@ -422,6 +459,17 @@ def _delete_gcal_event_best_effort(subscription):
             print("Gagal sync hapus ke Google Calendar:", e)
 
 
+def _extract_form_values(form, fallback_currency="IDR"):
+    return {
+        "name": (form.get("name") or "").strip(),
+        "price": (form.get("price") or "").strip(),
+        "currency": (form.get("currency") or fallback_currency or "IDR").strip().upper(),
+        "category": (form.get("category") or "Lainnya").strip() or "Lainnya",
+        "billing_cycle": (form.get("billing_cycle") or "Bulanan").strip() or "Bulanan",
+        "next_billing_date": (form.get("next_billing_date") or "").strip(),
+    }
+
+
 @app.route("/add", methods=["GET", "POST"])
 @login_required
 def add():
@@ -430,7 +478,12 @@ def add():
     if request.method == "POST":
         parsed, error = _parse_subscription_form(request.form)
         if error:
-            return render_template("form.html", subscription=None, form_error=error), 400
+            return render_template(
+                "form.html",
+                subscription=None,
+                form_values=_extract_form_values(request.form),
+                form_error=error,
+            ), 400
 
         name = parsed["name"]
         price = parsed["price"]
@@ -480,7 +533,14 @@ def edit(sub_id):
             request.form, default_currency=subscription.get("currency", "IDR")
         )
         if error:
-            return render_template("form.html", subscription=subscription, form_error=error), 400
+            return render_template(
+                "form.html",
+                subscription=subscription,
+                form_values=_extract_form_values(
+                    request.form, fallback_currency=subscription.get("currency", "IDR")
+                ),
+                form_error=error,
+            ), 400
 
         name = parsed["name"]
         price = parsed["price"]
@@ -683,7 +743,33 @@ def api_calendar_sync():
                     currency=sub.get("currency", "IDR"),
                 )
                 if ok:
+                    if sub.get("sync_status") != "Synced":
+                        db.update_subscription(
+                            sub["id"],
+                            user_email,
+                            sub["name"],
+                            sub["price"],
+                            sub["category"],
+                            sub["billing_cycle"],
+                            sub["next_billing_date"],
+                            sub["gcal_event_id"],
+                            currency=sub.get("currency", "IDR"),
+                            sync_status="Synced",
+                        )
                     synced += 1
+                else:
+                    db.update_subscription(
+                        sub["id"],
+                        user_email,
+                        sub["name"],
+                        sub["price"],
+                        sub["category"],
+                        sub["billing_cycle"],
+                        sub["next_billing_date"],
+                        sub["gcal_event_id"],
+                        currency=sub.get("currency", "IDR"),
+                        sync_status="Sync Failed",
+                    )
             else:
                 evt_id = gcal.create_calendar_event(
                     sub["name"],
@@ -707,9 +793,47 @@ def api_calendar_sync():
                         sync_status="Synced",
                     )
                     synced += 1
+                else:
+                    db.update_subscription(
+                        sub["id"],
+                        user_email,
+                        sub["name"],
+                        sub["price"],
+                        sub["category"],
+                        sub["billing_cycle"],
+                        sub["next_billing_date"],
+                        None,
+                        currency=sub.get("currency", "IDR"),
+                        sync_status="Sync Failed",
+                    )
         except Exception:
-            pass
+            db.update_subscription(
+                sub["id"],
+                user_email,
+                sub["name"],
+                sub["price"],
+                sub["category"],
+                sub["billing_cycle"],
+                sub["next_billing_date"],
+                sub.get("gcal_event_id"),
+                currency=sub.get("currency", "IDR"),
+                sync_status="Sync Failed",
+            )
     return jsonify({"ok": True, "synced": synced, "total": len(subs)})
+
+
+def _safe_local_redirect(target):
+    if not target:
+        return url_for("index")
+    parsed = urlparse(target)
+    host = urlparse(request.host_url)
+    if parsed.scheme in ("", "http", "https") and (
+        not parsed.netloc or parsed.netloc == host.netloc
+    ):
+        path = parsed.path or "/"
+        if path.startswith("/") and not path.startswith("//"):
+            return f"{path}?{parsed.query}" if parsed.query else path
+    return url_for("index")
 
 
 @app.route("/api/language", methods=["POST"])
@@ -721,7 +845,7 @@ def api_set_language():
     session["lang"] = lang
     if request.is_json:
         return jsonify({"ok": True, "lang": lang})
-    return redirect(request.referrer or url_for("index"))
+    return redirect(_safe_local_redirect(request.referrer))
 
 
 @app.route("/api/subscriptions", methods=["GET"])
@@ -776,8 +900,8 @@ def api_restore():
             price = float(item.get("price"))
         except (TypeError, ValueError):
             return jsonify({"ok": False, "error": f"Invalid price for '{name}'."}), 400
-        if price < 0 or price != price:
-            return jsonify({"ok": False, "error": f"Negative price for '{name}'."}), 400
+        if not math.isfinite(price) or price < 0:
+            return jsonify({"ok": False, "error": f"Invalid or negative price for '{name}'."}), 400
         due_str = str(item.get("next_billing_date") or "").strip()[:10]
         try:
             datetime.strptime(due_str, "%Y-%m-%d")

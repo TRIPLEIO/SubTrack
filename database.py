@@ -470,10 +470,25 @@ def sync_notifications_for_user(user_email, subscriptions, today_date=None):
                 if diff_days != m_days:
                     continue
                 notif_key = f"{sub['id']}:{m_id}:{due_str}"
-                if notif_key in existing:
-                    continue
                 fmt_price = _format_notif_idr(sub.get("price", 0), sub.get("currency", "IDR"))
                 message = f"{sub['name']} ({fmt_price}) — {m_label}"
+                if notif_key in existing:
+                    conn.execute(
+                        """
+                        UPDATE notifications
+                        SET name = ?, price = ?, currency = ?, message = ?
+                        WHERE user_email = ? AND notif_key = ?
+                        """,
+                        (
+                            sub.get("name", ""),
+                            float(sub.get("price") or 0),
+                            sub.get("currency") or "IDR",
+                            message,
+                            user_email,
+                            notif_key,
+                        ),
+                    )
+                    continue
                 conn.execute(
                     """
                     INSERT OR IGNORE INTO notifications (

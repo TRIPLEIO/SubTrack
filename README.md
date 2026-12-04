@@ -43,21 +43,34 @@ menghitung total pengeluaran langganan setiap bulan dan tahun.
 ## Struktur Folder
 
 ```
-tugas-kelompok-ddp1/
-├── app.py              # Routing Flask (halaman utama, tambah, edit, hapus, API)
-├── database.py         # Koneksi SQLite & fungsi CRUD
-├── reminder.py         # Logika sisa hari, status H-3, total biaya bulanan/tahunan
-├── test_reminder.py    # Unit test untuk reminder.py
-├── requirements.txt    # Daftar library Python (Flask)
+tugas-kelompok-ddp1-exp/
+├── app.py                   # Routing Flask (auth/guest, CRUD, history/trash, backup/restore, API)
+├── database.py              # Koneksi SQLite, CRUD langganan, history/trash, dan notifikasi
+├── gcal_service.py          # Google OAuth 2.0, enkripsi Fernet token sesi, dan Google Calendar sync
+├── reminder.py              # Logika sisa hari, status H-3, total biaya bulanan/tahunan
+├── test_reminder.py         # Unit test untuk reminder.py
+├── test_history_trash.py    # Integration test untuk History & Trashbin (30-day retention)
+├── test_offline_features.py # Integration test untuk batch actions, backup/restore, export & UI
+├── test_auth_sync_notif.py  # Integration test untuk Guest/Google Auth, sync, Fernet & notifikasi
+├── requirements.txt         # Daftar library Python (Flask, gunicorn, cryptography, Google API)
+├── .env.example             # Contoh konfigurasi environment variables
 ├── templates/
-│   ├── base.html       # Kerangka HTML utama
-│   ├── index.html      # Dashboard: ringkasan + daftar langganan
-│   ├── form.html       # Form tambah / edit langganan
-│   └── _icons.html     # Kumpulan ikon SVG
+│   ├── base.html            # Kerangka HTML utama & favicon
+│   ├── index.html           # Dashboard: 3-card bento KPI + filter + daftar langganan
+│   ├── form.html            # Form tambah / edit langganan
+│   ├── login.html           # Halaman masuk (Google OAuth & Guest Mode)
+│   ├── history.html         # Arsip riwayat langganan terdahulu
+│   ├── trash.html           # Sampah (retensi 30 hari) & pemulihan
+│   ├── _panels.html         # Side drawers (Auth, Notifikasi, Preferensi, Kalender Bulanan)
+│   └── _icons.html          # Kumpulan ikon SVG & brand mark geometris
 └── static/
-    ├── style.css       # Tampilan
-    ├── app.js          # Konfirmasi hapus, tanggal default form, label periode
-    └── script.js       # Search, filter & sort kartu langganan
+    ├── style.css            # Gaya dasar, layout, form, dan komponen
+    ├── theme.css            # Token Light/Dark mode, aksen warna, bento KPI, drawer, dan responsif
+    ├── favicon.svg          # Favicon SVG geometris 32x32
+    ├── app.js               # Kalkulasi total, format harga, search/filter/sort, bulk notifikasi
+    ├── fx.js                # Custom select/datepicker, modal konfirmasi, toast, validasi form
+    ├── widgets.js           # Drawer, tema/bahasa, kalender bulanan, multi-select, backup restore
+    └── notifications.js     # Polling & render notifikasi tagihan dari /api/notifications
 ```
 
 ## Cara Menjalankan
@@ -96,8 +109,8 @@ Semua perhitungan dilakukan di Python (`reminder.py`) dengan modul bawaan `datet
 lalu hasilnya dikirim ke HTML oleh `app.py`.
 
 ```
-database.py ──► app.py ──► reminder.process_subscriptions() ──► index.html ──► script.js
- (data mentah)              (tambah sisa hari, status, badge)    (tampilkan)    (search/filter/sort)
+database.py ──► app.py ──► reminder.process_subscriptions() ──► index.html ──► app.js / widgets.js / fx.js / notifications.js
+ (data mentah)              (tambah sisa hari, status, badge)    (tampilkan)    (search/filter/sort, drawer, notifikasi)
 ```
 
 **1. Sisa hari**: `hitung_sisa_hari()`
@@ -143,9 +156,9 @@ tidak menemukan hasil (muncul pesan "Tidak ada langganan yang cocok").
 
 | Anggota | Peran | Branch | File Utama |
 |---|---|---|---|
-| **P** | Backend & Database | `feat/backend-db` | `app.py`, `database.py`, `requirements.txt`, `.gitignore` |
-| **A** | Frontend UI (HTML/CSS) | `feat/frontend-ui` | `templates/*.html`, `static/style.css`, `static/app.js` |
-| **M** | Logic Reminder, JavaScript & Dokumentasi | `feat/reminder-logic` | `reminder.py`, `static/script.js`, `README.md` |
+| **P** | Backend & Database | `feat/backend-db` | `app.py`, `database.py`, `gcal_service.py`, `requirements.txt`, `.gitignore` |
+| **A** | Frontend UI (HTML/CSS) | `feat/frontend-ui` | `templates/*.html`, `static/style.css`, `static/theme.css`, `static/favicon.svg`, `static/app.js` |
+| **M** | Logic Reminder, JavaScript & Dokumentasi | `feat/reminder-logic` | `reminder.py`, `static/widgets.js`, `static/notifications.js`, `static/fx.js`, `README.md` |
 
 ## Alur Kolaborasi Git
 
@@ -164,9 +177,14 @@ Guest Mode works **100% offline/locally** without any Google credentials. To unl
 1. Open **Google Cloud Console** and enable the **Google Calendar API**.
 2. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID** and choose **Web application**.
 3. Under **Authorized redirect URIs**, add:
-   `http://127.0.0.1:5000/auth/google/callback`
+   `http://127.0.0.1:5000/oauth2callback`
 4. Under **OAuth consent screen → Test users**, add your Google email while the app is in **Testing** mode.
-5. Copy `.env.example` to `.env` and fill in:
-   - `GOOGLE_CLIENT_ID`
-   - `GOOGLE_CLIENT_SECRET`
-   - `GOOGLE_REDIRECT_URI=http://127.0.0.1:5000/auth/google/callback`
+5. Provide your OAuth client credentials using either:
+   - **Local file:** download the OAuth client JSON and save it as `credentials.json` in the project root (do not commit to Git), **or**
+   - **Environment variable (cloud/production):** set `GOOGLE_CREDENTIALS_JSON` with the full OAuth client JSON string and set a strong `SECRET_KEY` (see `.env.example`).
+
+---
+
+## Design / Credits
+
+Visual direction and modular bento layout rhythm inspired by RonDesignLab.
