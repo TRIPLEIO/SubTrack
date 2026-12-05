@@ -77,14 +77,18 @@ CURRENCY_SYMBOLS = {
     "JPY": "¥",
 }
 
-CURRENCY_RATES_IDR = {
-    "IDR": 1.0,
-    "USD": 18100.0,
-    "EUR": 21000.0,
-    "GBP": 24300.0,
-    "CNY": 2650.0,
-    "JPY": 116.0,
-}
+CURRENCY_RATES_IDR = (
+    dict(reminder.CURRENCY_RATES_IDR)
+    if reminder and hasattr(reminder, "CURRENCY_RATES_IDR")
+    else {
+        "IDR": 1.0,
+        "USD": 18100.0,
+        "EUR": 21000.0,
+        "GBP": 24300.0,
+        "CNY": 2650.0,
+        "JPY": 116.0,
+    }
+)
 
 TRANSLATIONS = {
     "id": {
@@ -155,12 +159,12 @@ TRANSLATIONS = {
         "lang_id": "Bahasa Indonesia",
         "lang_en": "English",
         "notif_title": "Notifikasi tagihan",
-        "notif_sub": "Hari ini, 1 hari, 3 hari & 7 hari lagi",
+        "notif_sub": "Terlewat, hari ini, 1–3 hari & 7 hari lagi",
         "desktop_notif": "Notifikasi desktop",
         "mark_all_read": "Tandai semua dibaca",
         "select_all": "Pilih semua",
         "dismiss_selected": "Tutup terpilih",
-        "notif_empty": "Tidak ada pengingat tagihan untuk hari ini, 1, 3, atau 7 hari lagi.",
+        "notif_empty": "Tidak ada pengingat tagihan terlewat atau dalam 7 hari ke depan.",
         "sign_out": "Keluar",
         "calendar_active": "Sinkronisasi Google Calendar aktif",
         "guest_mode": "Mode Guest",
@@ -175,6 +179,7 @@ TRANSLATIONS = {
         "select": "Pilih beberapa",
         "reset": "Hapus filter",
         "archive": "Arsipkan",
+        "mark_paid": "Tandai lunas",
         "edit": "Edit",
         "delete": "Hapus",
         "more_actions": "Menu lainnya",
@@ -187,6 +192,32 @@ TRANSLATIONS = {
         "trash_notice_pre": "Item di Sampah akan otomatis terhapus permanen setelah",
         "trash_notice_post": "hari.",
         "selected_word": "dipilih",
+        "auth_panel_title": "Akun & Mode Sinkronisasi",
+        "auth_signed_in_sub": "Mode Masuk (Google)",
+        "auth_guest_sub": "Mode Guest (Offline / Lokal)",
+        "prefs_signed_in_sub": "Mode Masuk",
+        "prefs_guest_sub": "Mode Guest • Offline / Lokal",
+        "choose_mode": "Pilih Mode",
+        "choose_mode_desc": "Beralih antara Mode Guest offline dan Mode Masuk Google. Data Guest akan dipindahkan otomatis saat kamu masuk dengan Google.",
+        "continue_guest_local": "Lanjut sebagai Guest (Lokal)",
+        "sign_out_google": "Keluar dari Google",
+        "gcal_sync_title": "Sinkronisasi Google Calendar",
+        "gcal_sync_desc_pre": "Sinkronkan tanggal tagihan langganan aktif ke Google Calendar utamamu",
+        "sync_now_btn": "Sinkronkan ke Google Calendar",
+        "sync_locked_label": "Terkunci di Mode Guest:",
+        "sync_locked_desc": "Perlu masuk dengan Google untuk sinkronisasi Google Calendar.",
+        "signin_to_sync": "Masuk dengan Google untuk Sinkronisasi",
+        "oauth_setup_title": "Pengaturan Google OAuth Diperlukan",
+        "backup_restore_title": "Backup & Restore Offline",
+        "backup_restore_desc": "Ekspor atau impor seluruh langganan lokal, riwayat, dan sampah sebagai file JSON portabel.",
+        "export_report_title": "Ekspor Laporan Ringkasan",
+        "export_report_desc": "Unduh laporan ringkasan CSV siap spreadsheet untuk langganan aktifmu.",
+        "privacy_title": "Kebijakan Privasi",
+        "privacy_guest_label": "Mode Guest (Lokal):",
+        "privacy_guest_desc": "Seluruh langganan, riwayat, sampah, notifikasi, dan pengaturan tersimpan 100% lokal di perangkat tanpa koneksi internet.",
+        "privacy_signed_label": "Mode Masuk (Sinkronisasi Google Calendar):",
+        "privacy_signed_desc_pre": "Hanya saat kamu masuk dengan Google, SubTrack meminta scope minimal",
+        "privacy_signed_desc_post": "untuk menyinkronkan tanggal tagihan ke Google Calendar utamamu.",
     },
     "en": {
         "tagline": "",
@@ -256,12 +287,12 @@ TRANSLATIONS = {
         "lang_id": "Bahasa Indonesia",
         "lang_en": "English",
         "notif_title": "Payment notifications",
-        "notif_sub": "Due today, 1 day, 3 days & 7 days away",
+        "notif_sub": "Overdue, today, 1–3 days & 7 days away",
         "desktop_notif": "Desktop notifications",
         "mark_all_read": "Mark all read",
         "select_all": "Select all",
         "dismiss_selected": "Dismiss selected",
-        "notif_empty": "No upcoming payment alerts for today, 1, 3, or 7 days away.",
+        "notif_empty": "No overdue or upcoming payment alerts in the next 7 days.",
         "sign_out": "Sign out",
         "calendar_active": "Google Calendar sync active",
         "guest_mode": "Guest mode",
@@ -276,6 +307,7 @@ TRANSLATIONS = {
         "select": "Select multiple",
         "reset": "Clear filters",
         "archive": "Archive",
+        "mark_paid": "Mark paid",
         "edit": "Edit",
         "delete": "Delete",
         "more_actions": "More options",
@@ -288,6 +320,32 @@ TRANSLATIONS = {
         "trash_notice_pre": "Items in Trash are permanently deleted automatically after",
         "trash_notice_post": "days.",
         "selected_word": "selected",
+        "auth_panel_title": "Account & Sync Mode",
+        "auth_signed_in_sub": "Signed-In Mode (Google)",
+        "auth_guest_sub": "Guest Mode (Offline / Local-Only)",
+        "prefs_signed_in_sub": "Signed-In Mode",
+        "prefs_guest_sub": "Guest Mode • Offline / Local-Only",
+        "choose_mode": "Choose Mode",
+        "choose_mode_desc": "Switch between offline Guest Mode and Google Signed-In Mode. Guest subscriptions are migrated automatically when you sign in with Google.",
+        "continue_guest_local": "Continue as Guest (Local-Only)",
+        "sign_out_google": "Sign out of Google",
+        "gcal_sync_title": "Google Calendar Sync",
+        "gcal_sync_desc_pre": "Sync active subscription billing dates to your primary Google Calendar",
+        "sync_now_btn": "Sync Now to Google Calendar",
+        "sync_locked_label": "Locked in Guest Mode:",
+        "sync_locked_desc": "Sign-in required for Google Calendar sync.",
+        "signin_to_sync": "Sign in with Google to Sync",
+        "oauth_setup_title": "Google OAuth Setup Required",
+        "backup_restore_title": "Offline Backup & Restore",
+        "backup_restore_desc": "Export or import all local subscriptions, history, and trash as a portable JSON file.",
+        "export_report_title": "Export Summary Report",
+        "export_report_desc": "Download a spreadsheet-ready CSV summary report of your active subscriptions.",
+        "privacy_title": "Privacy Policy",
+        "privacy_guest_label": "Guest Mode (Local-Only):",
+        "privacy_guest_desc": "All subscriptions, history, trash, notifications, and preferences stay 100% local on this device with no internet connection required.",
+        "privacy_signed_label": "Signed-In Mode (Google Calendar Sync):",
+        "privacy_signed_desc_pre": "Only when you explicitly sign in with Google, SubTrack requests the minimal",
+        "privacy_signed_desc_post": "scope to sync your billing dates to your primary Google Calendar.",
     },
 }
 
@@ -424,21 +482,6 @@ def pluralize_service_filter(count, lang="id"):
     return f"{n} layanan"
 
 
-@app.template_filter("currency_parts")
-def currency_parts_filter(amount, currency="IDR"):
-    code = (currency or "IDR").upper()
-    sym = CURRENCY_SYMBOLS.get(code, f"{code} ").strip()
-    try:
-        val = float(amount)
-    except (TypeError, ValueError):
-        return {"prefix": sym, "digits": "0"}
-    if code in ("IDR", "JPY"):
-        digits = f"{int(round(val)):,}".replace(",", ".")
-    else:
-        digits = f"{val:,.2f}"
-    return {"prefix": sym, "digits": digits}
-
-
 def convert_currency(amount, from_currency="IDR", to_currency="IDR"):
     src = (from_currency or "IDR").upper()
     dst = (to_currency or "IDR").upper()
@@ -453,10 +496,6 @@ def convert_currency(amount, from_currency="IDR", to_currency="IDR"):
     src_rate = CURRENCY_RATES_IDR.get(src, 1.0)
     dst_rate = CURRENCY_RATES_IDR.get(dst, 1.0)
     return val * (src_rate / dst_rate)
-
-
-def convert_to_idr(amount, currency="IDR"):
-    return convert_currency(amount, currency, "IDR")
 
 
 def _format_money_parts(amount, target_currency="IDR"):
@@ -518,6 +557,7 @@ def inject_auth_state():
         "t": TRANSLATIONS[lang],
         "display_currency": get_display_currency(),
         "supported_currencies": tuple(CURRENCY_RATES_IDR.keys()),
+        "currency_rates": CURRENCY_RATES_IDR,
     }
 
 
@@ -529,8 +569,10 @@ def format_currency(amount, currency="IDR"):
         val = float(amount)
     except (TypeError, ValueError):
         return f"{sym}0"
-    if code in ("IDR", "JPY"):
+    if code == "IDR":
         return f"{sym}{int(round(val)):,}".replace(",", ".")
+    if code == "JPY":
+        return f"{sym}{int(round(val)):,}"
     return f"{sym}{val:,.2f}"
 
 
@@ -576,35 +618,30 @@ def index():
     history_count = len(db.get_history_subscriptions(email))
     trash_count = len(db.get_trash_subscriptions(email))
 
+    display_cur = get_display_currency()
     if reminder:
         subscriptions = reminder.process_subscriptions(subscriptions)
-        total_monthly = reminder.calculate_monthly_total(subscriptions)
-        total_yearly = reminder.calculate_yearly_total(subscriptions)
+        total_monthly_display = reminder.calculate_monthly_total(subscriptions, display_cur)
+        total_yearly_display = reminder.calculate_yearly_total(subscriptions, display_cur)
         due_count = reminder.count_due(subscriptions)
     else:
-        total_monthly = sum(sub["price"] for sub in subscriptions)
-        total_yearly = total_monthly * 12
+        total_monthly_display = 0.0
+        for sub in subscriptions:
+            conv_price = convert_currency(sub.get("price", 0), sub.get("currency", "IDR"), display_cur)
+            is_yr = any(k in (sub.get("billing_cycle") or "").lower() for k in ("tahun", "year", "annual"))
+            total_monthly_display += (conv_price / 12.0) if is_yr else conv_price
+        total_yearly_display = total_monthly_display * 12.0
         due_count = 0
 
-    display_cur = get_display_currency()
-    total_monthly_display = 0.0
-    has_foreign = False
-    for sub in subscriptions:
-        cur = (sub.get("currency") or "IDR").upper()
-        if cur != display_cur:
-            has_foreign = True
-        conv_price = convert_currency(sub.get("price", 0), cur, display_cur)
-        is_yr = any(k in (sub.get("billing_cycle") or "").lower() for k in ("tahun", "year", "annual"))
-        total_monthly_display += (conv_price / 12.0) if is_yr else conv_price
-    total_yearly_display = total_monthly_display * 12.0
+    has_foreign = any(
+        (sub.get("currency") or "IDR").upper() != display_cur for sub in subscriptions
+    )
 
     categories = sorted({sub["category"] for sub in subscriptions})
 
     return render_template(
         "index.html",
         subscriptions=subscriptions,
-        total_monthly=total_monthly,
-        total_yearly=total_yearly,
         total_monthly_display=total_monthly_display,
         total_yearly_display=total_yearly_display,
         has_foreign=has_foreign,
@@ -787,7 +824,7 @@ def add():
 def edit(sub_id):
     user_email = gcal.get_current_user()["email"]
     subscription = db.get_subscription_by_id(sub_id, user_email)
-    if not subscription:
+    if not subscription or subscription.get("status") not in (None, "active"):
         return "Langganan tidak ditemukan", 404
 
     if request.method == "POST":
@@ -810,20 +847,32 @@ def edit(sub_id):
         category = parsed["category"]
         billing_cycle = parsed["billing_cycle"]
         next_billing_date = parsed["next_billing_date"]
+        gcal_event_id = subscription.get("gcal_event_id")
         sync_status = subscription.get("sync_status", "Local Only")
 
-        if gcal.is_connected() and subscription.get("gcal_event_id"):
+        if gcal.is_connected():
             try:
-                gcal.update_calendar_event(
-                    subscription["gcal_event_id"],
-                    name,
-                    price,
-                    category,
-                    billing_cycle,
-                    next_billing_date,
-                    currency=currency,
-                )
-                sync_status = "Synced"
+                if gcal_event_id:
+                    ok = gcal.update_calendar_event(
+                        gcal_event_id,
+                        name,
+                        price,
+                        category,
+                        billing_cycle,
+                        next_billing_date,
+                        currency=currency,
+                    )
+                    sync_status = "Synced" if ok else "Sync Failed"
+                else:
+                    gcal_event_id = gcal.create_calendar_event(
+                        name,
+                        price,
+                        category,
+                        billing_cycle,
+                        next_billing_date,
+                        currency=currency,
+                    )
+                    sync_status = "Synced" if gcal_event_id else "Sync Failed"
             except Exception as e:
                 print("Gagal sync edit ke Google Calendar:", e)
                 sync_status = "Sync Failed"
@@ -836,13 +885,116 @@ def edit(sub_id):
             category,
             billing_cycle,
             next_billing_date,
-            subscription.get("gcal_event_id"),
+            gcal_event_id,
             currency=currency,
             sync_status=sync_status,
         )
         return redirect(url_for("index"))
 
     return render_template("form.html", subscription=subscription)
+
+
+def _sync_gcal_after_restore(sub_id, user_email):
+    if not gcal.is_connected():
+        return
+    sub = db.get_subscription_by_id(sub_id, user_email)
+    if not sub or sub.get("status") not in (None, "active") or sub.get("gcal_event_id"):
+        return
+    try:
+        evt_id = gcal.create_calendar_event(
+            sub["name"],
+            sub["price"],
+            sub["category"],
+            sub["billing_cycle"],
+            sub["next_billing_date"],
+            currency=sub.get("currency", "IDR"),
+        )
+        sync_status = "Synced" if evt_id else "Sync Failed"
+    except Exception as e:
+        print("Gagal sync restore ke Google Calendar:", e)
+        evt_id = None
+        sync_status = "Sync Failed"
+    db.update_subscription(
+        sub_id,
+        user_email,
+        sub["name"],
+        sub["price"],
+        sub["category"],
+        sub["billing_cycle"],
+        sub["next_billing_date"],
+        evt_id,
+        currency=sub.get("currency", "IDR"),
+        sync_status=sync_status,
+    )
+
+
+@app.route("/mark-paid/<int:sub_id>", methods=["POST"])
+@login_required
+def mark_paid(sub_id):
+    user_email = gcal.get_current_user()["email"]
+    subscription = db.get_subscription_by_id(sub_id, user_email)
+    if not subscription or subscription.get("status") not in (None, "active"):
+        if request.is_json:
+            return jsonify({"ok": False, "error": "Subscription not found"}), 404
+        return "Langganan tidak ditemukan", 404
+
+    new_date = (
+        reminder.advance_billing_date(
+            subscription["next_billing_date"], subscription["billing_cycle"]
+        )
+        if reminder
+        else None
+    )
+    if not new_date:
+        if request.is_json:
+            return jsonify({"ok": False, "error": "Invalid billing date"}), 400
+        return redirect(url_for("index"))
+
+    gcal_event_id = subscription.get("gcal_event_id")
+    sync_status = subscription.get("sync_status", "Local Only")
+    if gcal.is_connected():
+        try:
+            if gcal_event_id:
+                ok = gcal.update_calendar_event(
+                    gcal_event_id,
+                    subscription["name"],
+                    subscription["price"],
+                    subscription["category"],
+                    subscription["billing_cycle"],
+                    new_date,
+                    currency=subscription.get("currency", "IDR"),
+                )
+                sync_status = "Synced" if ok else "Sync Failed"
+            else:
+                gcal_event_id = gcal.create_calendar_event(
+                    subscription["name"],
+                    subscription["price"],
+                    subscription["category"],
+                    subscription["billing_cycle"],
+                    new_date,
+                    currency=subscription.get("currency", "IDR"),
+                )
+                sync_status = "Synced" if gcal_event_id else "Sync Failed"
+        except Exception as e:
+            print("Gagal sync tandai lunas ke Google Calendar:", e)
+            sync_status = "Sync Failed"
+
+    db.update_subscription(
+        sub_id,
+        user_email,
+        subscription["name"],
+        subscription["price"],
+        subscription["category"],
+        subscription["billing_cycle"],
+        new_date,
+        gcal_event_id,
+        currency=subscription.get("currency", "IDR"),
+        sync_status=sync_status,
+    )
+    db.delete_notifications_for_subscription(sub_id, user_email)
+    if request.is_json:
+        return jsonify({"ok": True, "next_billing_date": new_date})
+    return redirect(url_for("index"))
 
 
 @app.route("/archive/<int:sub_id>", methods=["POST"])
@@ -907,6 +1059,7 @@ def history():
 def history_restore(sub_id):
     user_email = gcal.get_current_user()["email"]
     db.restore_from_history(sub_id, user_email)
+    _sync_gcal_after_restore(sub_id, user_email)
     return redirect(url_for("history"))
 
 
@@ -916,7 +1069,9 @@ def history_batch_restore():
     user_email = gcal.get_current_user()["email"]
     for raw_id in request.form.getlist("ids"):
         if raw_id.isdigit():
-            db.restore_from_history(int(raw_id), user_email)
+            sid = int(raw_id)
+            db.restore_from_history(sid, user_email)
+            _sync_gcal_after_restore(sid, user_email)
     return redirect(url_for("history"))
 
 
@@ -951,6 +1106,7 @@ def trash():
 def trash_restore(sub_id):
     user_email = gcal.get_current_user()["email"]
     db.restore_from_trash(sub_id, user_email)
+    _sync_gcal_after_restore(sub_id, user_email)
     return redirect(url_for("trash"))
 
 
@@ -960,7 +1116,9 @@ def trash_batch_restore():
     user_email = gcal.get_current_user()["email"]
     for raw_id in request.form.getlist("ids"):
         if raw_id.isdigit():
-            db.restore_from_trash(int(raw_id), user_email)
+            sid = int(raw_id)
+            db.restore_from_trash(sid, user_email)
+            _sync_gcal_after_restore(sid, user_email)
     return redirect(url_for("trash"))
 
 
@@ -1186,7 +1344,21 @@ def api_restore():
         if currency not in CURRENCY_SYMBOLS:
             currency = "IDR"
         category = str(item.get("category") or "Lainnya").strip()[:50] or "Lainnya"
-        billing_cycle = str(item.get("billing_cycle") or "Bulanan").strip() or "Bulanan"
+        billing_cycle = str(item.get("billing_cycle") or "Bulanan").strip()
+        if billing_cycle not in ("Bulanan", "Tahunan", "Monthly", "Yearly"):
+            billing_cycle = "Bulanan"
+        ended_at = None
+        if item.get("ended_at"):
+            try:
+                ended_at = datetime.strptime(str(item.get("ended_at")).strip()[:10], "%Y-%m-%d").date().isoformat()
+            except ValueError:
+                ended_at = None
+        deleted_at = None
+        if item.get("deleted_at"):
+            try:
+                deleted_at = datetime.strptime(str(item.get("deleted_at")).strip()[:10], "%Y-%m-%d").date().isoformat()
+            except ValueError:
+                deleted_at = None
         cleaned.append(
             {
                 "name": name,
@@ -1196,8 +1368,8 @@ def api_restore():
                 "billing_cycle": billing_cycle,
                 "next_billing_date": due_str,
                 "status": item.get("status"),
-                "ended_at": item.get("ended_at"),
-                "deleted_at": item.get("deleted_at"),
+                "ended_at": ended_at,
+                "deleted_at": deleted_at,
                 "previous_status": item.get("previous_status"),
             }
         )
@@ -1263,7 +1435,9 @@ def _parse_notification_ids(payload):
 def api_get_notifications():
     user_email = gcal.get_current_user()["email"]
     subscriptions = db.get_all_subscriptions(user_email)
-    db.sync_notifications_for_user(user_email, subscriptions)
+    db.sync_notifications_for_user(
+        user_email, subscriptions, display_currency=get_display_currency()
+    )
     notifications = db.get_notifications(user_email)
     return jsonify({"notifications": notifications})
 

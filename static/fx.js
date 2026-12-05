@@ -202,6 +202,7 @@
       else if (day) { setValue(day.getAttribute('data-d')); close(); btn.focus(); }
       else if (td) { setValue(iso(new Date())); close(); btn.focus(); }
     });
+    inp.addEventListener('change', label);
     inp.addEventListener('focus', function () { btn.focus(); });
     label();
     widgets.push(api);

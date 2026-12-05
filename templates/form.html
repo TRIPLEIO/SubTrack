@@ -6,7 +6,7 @@
 
 {% set currencies = [('IDR', 'Indonesian Rupiah'), ('USD', 'US Dollar'), ('EUR', 'Euro'), ('GBP', 'British Pound'), ('CNY', 'Chinese Yuan'), ('JPY', 'Japanese Yen')] if lang == 'en' else [('IDR', 'Rupiah'), ('USD', 'Dolar AS'), ('EUR', 'Euro'), ('GBP', 'Poundsterling'), ('CNY', 'Yuan'), ('JPY', 'Yen')] %}
 {% set vals = form_values if form_values is defined and form_values else subscription %}
-{% set cur = vals.currency if (vals and vals.currency) else 'IDR' %}
+{% set cur = vals.currency if (vals and vals.currency) else (display_currency or 'IDR') %}
 {% set categories = ['Hiburan', 'Musik', 'Cloud', 'Produktivitas', 'Pendidikan', 'Kebugaran', 'Utilitas', 'Lainnya'] %}
 {% set is_yearly = vals and ((vals.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual']) %}
 {% if form_values is defined and form_values %}
@@ -77,6 +77,10 @@
       <label for="next_billing_date">{{ t.next_billing }}</label>
       <input type="date" id="next_billing_date" name="next_billing_date" required
              value="{{ vals.next_billing_date if vals else '' }}">
+      <div class="past-date-hint" id="past-date-hint" hidden>
+        <span class="past-date-hint__text" id="past-date-hint-text"></span>
+        <button type="button" class="past-date-hint__btn" id="past-date-advance-btn"></button>
+      </div>
     </div>
 
     <div class="field">

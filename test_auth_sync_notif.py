@@ -260,6 +260,7 @@ class TestAuthSyncAndNotifications(unittest.TestCase):
 
     def test_ui_contains_auth_themes_notifications_and_privacy(self):
         self.client.post("/auth/guest")
+        self.client.post("/api/language", json={"lang": "en"})
         guest_email = gcal.GUEST_USER["email"]
         db.add_subscription(guest_email, "Notion", 10, "Produktivitas", "Bulanan", "2026-12-05", currency="USD")
 
@@ -284,6 +285,85 @@ class TestAuthSyncAndNotifications(unittest.TestCase):
             "credentials.json",
         ]:
             self.assertIn(expected, html)
+
+        # Indonesian language localizes drawer sections too
+        self.client.post("/api/language", json={"lang": "id"})
+        with patch.object(gcal, "is_configured", return_value=False):
+            html_id = self.client.get("/").data.decode("utf-8")
+        self.assertIn("Akun &amp; Mode Sinkronisasi", html_id)
+        self.assertIn("Kebijakan Privasi", html_id)
+
+    def test_notifications_respect_display_currency(self):
+        self.client.post("/auth/guest")
+        guest_email = gcal.GUEST_USER["email"]
+        due_3 = (date.today() + timedelta(days=3)).isoformat()
+        db.add_subscription(guest_email, "Spotify", 181000, "Musik", "Bulanan", due_3, currency="IDR")
+        self.client.post("/api/display-currency", json={"currency": "USD"})
+
+        notifs = self.client.get("/api/notifications").get_json()["notifications"]
+        self.assertEqual(len(notifs), 1)
+        self.assertIn("Spotify ($10.00)", notifs[0]["message"])
+
+    def test_notifications_include_overdue_and_day_2(self):
+        self.client.post("/auth/guest")
+        guest_email = gcal.GUEST_USER["email"]
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        due_2 = (date.today() + timedelta(days=2)).isoformat()
+        db.add_subscription(guest_email, "LateSub", 50000, "Cloud", "Bulanan", yesterday)
+        db.add_subscription(guest_email, "SoonSub", 60000, "Musik", "Bulanan", due_2)
+
+        notifs = self.client.get("/api/notifications").get_json()["notifications"]
+        milestones = {n["name"]: n["milestone"] for n in notifs}
+        self.assertEqual(milestones, {"LateSub": "overdue", "SoonSub": "day_2"})
+
+    def test_edit_and_restore_recreate_missing_gcal_event(self):
+        user_email = "alice@example.com"
+        sub_id = db.add_subscription(
+            user_email, "Netflix", 54000, "Hiburan", "Bulanan", "2026-12-10", gcal_event_id=None, sync_status="Sync Failed"
+        )
+        with flask_app.app.app_context():
+            encrypted_tok = gcal._encrypt_token({"token": "tok-123", "refresh_token": "ref-1"})
+        with self.client.session_transaction() as sess:
+            sess["gcal_token"] = encrypted_tok
+            sess["user"] = {"email": user_email, "name": "Alice"}
+
+        created = []
+
+        def fake_create(name, price, category, billing_cycle, next_billing_date, currency="IDR"):
+            evt = f"evt-{len(created) + 1}"
+            created.append((evt, name, next_billing_date))
+            return evt
+
+        with patch.object(
+            gcal.Credentials,
+            "from_authorized_user_info",
+            side_effect=lambda info, scopes: _FakeCredentials(info),
+        ), patch.object(gcal, "create_calendar_event", side_effect=fake_create), patch.object(
+            gcal, "delete_calendar_event", return_value=True
+        ):
+            # Editing an item with missing gcal_event_id creates it
+            self.client.post(
+                f"/edit/{sub_id}",
+                data={
+                    "name": "Netflix HD",
+                    "price": "120000",
+                    "currency": "IDR",
+                    "category": "Hiburan",
+                    "billing_cycle": "Bulanan",
+                    "next_billing_date": "2026-12-15",
+                },
+            )
+            sub_after_edit = db.get_subscription_by_id(sub_id, user_email)
+            self.assertEqual(sub_after_edit["gcal_event_id"], "evt-1")
+            self.assertEqual(sub_after_edit["sync_status"], "Synced")
+
+            # Archive clears event, restore recreates it
+            self.client.post(f"/archive/{sub_id}")
+            self.assertIsNone(db.get_subscription_by_id(sub_id, user_email)["gcal_event_id"])
+            self.client.post(f"/history/restore/{sub_id}")
+            sub_after_restore = db.get_subscription_by_id(sub_id, user_email)
+            self.assertEqual(sub_after_restore["gcal_event_id"], "evt-2")
+            self.assertEqual(sub_after_restore["sync_status"], "Synced")
 
 
 if __name__ == "__main__":

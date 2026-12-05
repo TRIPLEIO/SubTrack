@@ -205,8 +205,10 @@ def _format_event_price(price, currency="IDR"):
     code = (currency or "IDR").upper()
     sym = _GCAL_CURRENCY_SYMBOLS.get(code, f"{code} ")
     val = float(price or 0)
-    if code in ("IDR", "JPY"):
+    if code == "IDR":
         return f"{sym}{int(round(val)):,}".replace(",", ".")
+    if code == "JPY":
+        return f"{sym}{int(round(val)):,}"
     return f"{sym}{val:,.2f}"
 
 

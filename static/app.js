@@ -21,6 +21,14 @@
     CNY: { sym: 'CN¥', dispSym: '¥',  space: '',  dec: 2, dispDec: 2, sep: ',', rate: 2650 },
     JPY: { sym: 'JP¥', dispSym: '¥',  space: '',  dec: 0, dispDec: 0, sep: ',', rate: 116 }
   };
+  try {
+    var serverRates = JSON.parse(document.documentElement.getAttribute('data-rates') || '{}');
+    Object.keys(serverRates || {}).forEach(function (k) {
+      var code = String(k).toUpperCase();
+      var r = parseFloat(serverRates[k]);
+      if (CURRENCIES[code] && isFinite(r) && r > 0) CURRENCIES[code].rate = r;
+    });
+  } catch (e) {}
   var RAW_DISPLAY_CURRENCY = (document.documentElement.getAttribute('data-currency') || 'IDR').toUpperCase();
   var DISPLAY_CURRENCY = CURRENCIES[RAW_DISPLAY_CURRENCY] ? RAW_DISPLAY_CURRENCY : 'IDR';
 
@@ -113,7 +121,8 @@
       e.preventDefault();
       var t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/[^\d.,]/g, '');
       if (t.indexOf(',') !== -1 && t.lastIndexOf('.') > t.lastIndexOf(',')) t = t.replace(/,/g, '').replace('.', ',');   // 1,000.50
-      else if (t.indexOf(',') === -1 && /^\d+\.\d{1,2}$/.test(t)) t = t.replace('.', ',');                               // 12.5
+      else if (/^\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, '');                                                      // 1,500 or 1,000,000
+      else if (t.indexOf(',') === -1 && /^\d+\.\d{1,2}$/.test(t)) t = t.replace('.', ',');                                 // 12.5
       disp.setRangeText(t, disp.selectionStart, disp.selectionEnd, 'end');
       disp.dispatchEvent(new Event('input'));
     });
@@ -143,13 +152,88 @@
     }
   });
 
-  /* ---------- Form: tanggal default = hari ini ---------- */
+  /* ---------- Form: tanggal default = hari ini & bantuan tanggal lewat ---------- */
   var dateInput = $('next_billing_date');
   if (dateInput && !dateInput.value) {
     dateInput.value = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
   }
 
+  function computeNextCycleDate(baseDate, yearly) {
+    if (!baseDate) return null;
+    var step = yearly
+      ? Math.max(1, today.getFullYear() - baseDate.getFullYear())
+      : Math.max(1, (today.getFullYear() - baseDate.getFullYear()) * 12 + (today.getMonth() - baseDate.getMonth()));
+    while (true) {
+      var year, month;
+      if (yearly) {
+        year = baseDate.getFullYear() + step;
+        month = baseDate.getMonth();
+      } else {
+        var totalMonths = baseDate.getFullYear() * 12 + baseDate.getMonth() + step;
+        year = Math.floor(totalMonths / 12);
+        month = totalMonths % 12;
+      }
+      var maxDay = new Date(year, month + 1, 0).getDate();
+      var cand = new Date(year, month, Math.min(baseDate.getDate(), maxDay));
+      if (cand > today) return cand;
+      step++;
+    }
+  }
+
+  function initPastDateHint() {
+    var hint = $('past-date-hint');
+    var hintText = $('past-date-hint-text');
+    var advBtn = $('past-date-advance-btn');
+    if (!dateInput || !hint || !hintText || !advBtn) return;
+
+    var suggestedIso = null;
+    function selectedYearly() {
+      var checked = document.querySelector('input[name="billing_cycle"]:checked');
+      return checked ? isYearly(checked.value) : false;
+    }
+
+    function updateHint() {
+      var d = parseDate(dateInput.value);
+      if (!d || d >= today) {
+        hint.hidden = true;
+        suggestedIso = null;
+        return;
+      }
+      var nextD = computeNextCycleDate(d, selectedYearly());
+      if (!nextD) {
+        hint.hidden = true;
+        suggestedIso = null;
+        return;
+      }
+      suggestedIso = nextD.getFullYear() + '-' + pad(nextD.getMonth() + 1) + '-' + pad(nextD.getDate());
+      var label = nextD.getDate() + ' ' + MONTHS[nextD.getMonth()] + ' ' + nextD.getFullYear();
+      hintText.textContent = IS_EN
+        ? 'This date already passed — keep as overdue, or '
+        : 'Tanggal ini sudah lewat — biarkan terlambat, atau ';
+      advBtn.textContent = IS_EN
+        ? ('Advance to ' + label)
+        : ('Majukan ke ' + label);
+      hint.hidden = false;
+    }
+
+    advBtn.addEventListener('click', function () {
+      if (!suggestedIso) return;
+      dateInput.value = suggestedIso;
+      dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+      updateHint();
+    });
+
+    dateInput.addEventListener('input', updateHint);
+    dateInput.addEventListener('change', updateHint);
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="billing_cycle"]'), function (r) {
+      r.addEventListener('change', updateHint);
+    });
+    updateHint();
+  }
+
   initMoney();
+  initPastDateHint();
   initNotificationBulkActions();
 
   function initNotificationBulkActions() {
@@ -609,6 +693,7 @@
         var subMonthIdx = d.getFullYear() * 12 + d.getMonth();
         if (viewMonthIdx < subMonthIdx) return;
         if (card._yearly && d.getMonth() !== viewMonth) return;
+        if (isCurrentMonth && viewMonthIdx > subMonthIdx && card._days !== null && card._days < 0) return;
         var day = Math.min(d.getDate(), daysInMonth);
         var occDate = new Date(viewYear, viewMonth, day);
         var occDiff = Math.round((occDate - today) / 86400000);

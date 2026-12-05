@@ -4,11 +4,11 @@ Unit & integration tests untuk fitur offline-first:
 - Offline JSON backup & restore
 - Local CSV/JSON report export
 - Preferences side panel (Language, Display currency, Light/Dark Mode, Privacy Policy) & 30-day billing timeline
-- Server-side form validation, open-redirect guard, security headers & IDOR isolation
+- Mark paid cycle advancement, inactive-row edit/archive guards, validation, open-redirect guard, security headers & IDOR isolation
 Jalankan dengan: python -m unittest test_offline_features.py -v
 """
 
-from datetime import date
+from datetime import date, timedelta
 import io
 import json
 import os
@@ -410,6 +410,124 @@ class TestOfflineFeatures(unittest.TestCase):
         )
         self.assertEqual(res_local.status_code, 302)
         self.assertEqual(res_local.headers["Location"], "/history")
+    def test_jpy_formatting_uses_commas_everywhere(self):
+        self.assertEqual(flask_app.format_currency(1500, "JPY"), "¥1,500")
+        self.assertEqual(gcal._format_event_price(1500, "JPY"), "¥1,500")
+        self.assertEqual(flask_app.format_currency(54000, "IDR"), "Rp 54.000")
+        self.assertEqual(gcal._format_event_price(54000, "IDR"), "Rp 54.000")
+
+    def test_restore_sanitizes_billing_cycle_and_optional_dates(self):
+        payload = {
+            "subscriptions": [
+                {
+                    "name": "WeirdBackup",
+                    "price": 50000,
+                    "currency": "IDR",
+                    "category": "Cloud",
+                    "billing_cycle": "WeeklyInvalid",
+                    "next_billing_date": "2026-12-20",
+                    "status": "trashed",
+                    "ended_at": "not-a-date",
+                    "deleted_at": "invalid-date",
+                },
+                {
+                    "name": "ValidArchived",
+                    "price": 10,
+                    "currency": "USD",
+                    "category": "Cloud",
+                    "billing_cycle": "Yearly",
+                    "next_billing_date": "2027-01-15",
+                    "status": "archived",
+                    "ended_at": "2026-11-30",
+                    "deleted_at": None,
+                },
+            ]
+        }
+        res = self.client.post("/api/restore", json=payload)
+        self.assertEqual(res.status_code, 200)
+        recs = {r["name"]: r for r in db.get_all_user_records(self.user_email)}
+        self.assertEqual(recs["WeirdBackup"]["billing_cycle"], "Bulanan")
+        self.assertIsNone(recs["WeirdBackup"]["ended_at"])
+        self.assertIsNone(recs["WeirdBackup"]["deleted_at"])
+        self.assertEqual(recs["ValidArchived"]["billing_cycle"], "Yearly")
+        self.assertEqual(recs["ValidArchived"]["ended_at"], "2026-11-30")
+
+    def test_mark_paid_advances_cycle_clears_notifs_and_enforces_idor(self):
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        due_today = date.today().isoformat()
+        future_date = (date.today() + timedelta(days=10)).isoformat()
+
+        overdue_id = db.add_subscription(self.user_email, "OverdueNet", 54000, "Hiburan", "Bulanan", yesterday)
+        today_id = db.add_subscription(self.user_email, "TodaySpot", 55000, "Musik", "Bulanan", due_today)
+        future_id = db.add_subscription(self.user_email, "FutureCloud", 15000, "Cloud", "Bulanan", future_date)
+
+        # Trigger overdue & due-today notifications before marking paid
+        notifs_before = self.client.get("/api/notifications").get_json()["notifications"]
+        self.assertEqual(len(notifs_before), 2)
+        self.assertEqual({n["milestone"] for n in notifs_before}, {"overdue", "due_today"})
+
+        # Dashboard shows Mark paid button for overdue & due-today rows, NOT future rows
+        dash_html = self.client.get("/").data.decode("utf-8")
+        self.assertIn(f'/mark-paid/{overdue_id}', dash_html)
+        self.assertIn(f'/mark-paid/{today_id}', dash_html)
+        self.assertNotIn(f'/mark-paid/{future_id}', dash_html)
+
+        # Add form renders the past-date helper elements
+        add_html = self.client.get("/add").data.decode("utf-8")
+        self.assertIn('id="past-date-hint"', add_html)
+        self.assertIn('id="past-date-advance-btn"', add_html)
+
+        # Mark overdue & due-today as paid
+        res1 = self.client.post(f"/mark-paid/{overdue_id}")
+        self.assertEqual(res1.status_code, 302)
+        updated_overdue = db.get_subscription_by_id(overdue_id, self.user_email)
+        self.assertGreater(updated_overdue["next_billing_date"], date.today().isoformat())
+
+        res2 = self.client.post(f"/mark-paid/{today_id}", json={})
+        self.assertEqual(res2.status_code, 200)
+        self.assertTrue(res2.get_json()["ok"])
+        self.assertGreater(res2.get_json()["next_billing_date"], date.today().isoformat())
+        # Old due-today notification cleared immediately
+        self.assertEqual(len(db.get_notifications(self.user_email)), 0)
+
+        # IDOR: cannot mark another user's subscription paid
+        victim_id = db.add_subscription("victim@example.com", "VictimSub", 50000, "Cloud", "Bulanan", yesterday)
+        res_idor = self.client.post(f"/mark-paid/{victim_id}")
+        self.assertEqual(res_idor.status_code, 404)
+        self.assertEqual(db.get_subscription_by_id(victim_id, "victim@example.com")["next_billing_date"], yesterday)
+
+    def test_inactive_edit_blocked_and_archive_ignores_trashed(self):
+        archived_id = db.add_subscription(self.user_email, "ArchSub", 50000, "Cloud", "Bulanan", "2026-12-20")
+        db.archive_subscription(archived_id, self.user_email)
+        trashed_id = db.add_subscription(self.user_email, "TrashSub", 60000, "Cloud", "Bulanan", "2026-12-21")
+        db.move_to_trash(trashed_id, self.user_email)
+
+        self.assertEqual(self.client.get(f"/edit/{archived_id}").status_code, 404)
+        self.assertEqual(self.client.get(f"/edit/{trashed_id}").status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                f"/edit/{trashed_id}",
+                data={
+                    "name": "Mutated",
+                    "price": "10",
+                    "currency": "IDR",
+                    "category": "Cloud",
+                    "billing_cycle": "Bulanan",
+                    "next_billing_date": "2026-12-21",
+                },
+            ).status_code,
+            404,
+        )
+
+        # Archiving an already-trashed item is a no-op
+        self.client.post(f"/archive/{trashed_id}")
+        self.assertEqual(db.get_subscription_by_id(trashed_id, self.user_email)["status"], "trashed")
+
+    def test_add_form_defaults_to_display_currency_and_exposes_rates(self):
+        self.client.post("/api/display-currency", json={"currency": "EUR"})
+        html = self.client.get("/add").data.decode("utf-8")
+        self.assertIn('data-rates=', html)
+        self.assertIn('value="EUR" data-short="EUR" selected', html)
 
 
 if __name__ == "__main__":
