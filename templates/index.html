@@ -254,6 +254,21 @@
       </div>
 
       <div class="sub-row__actions">
+        {% if sub.days_left is not none and sub.days_left <= 0 %}
+        <form method="POST" action="{{ url_for('mark_paid', sub_id=sub.id) }}"
+              data-confirm="{{ ('Mark ' ~ sub.name ~ ' as paid?') if lang == 'en' else ('Tandai ' ~ sub.name ~ ' sudah lunas?') }}"
+              data-confirm-title="{{ 'Mark as paid?' if lang == 'en' else 'Tandai sudah dibayar?' }}"
+              data-confirm-text="{{ (sub.name ~ ' will advance to its next billing cycle.') if lang == 'en' else ('Tanggal tagihan ' ~ sub.name ~ ' akan dimajukan ke siklus berikutnya.') }}"
+              data-confirm-ok="{{ t.mark_paid }}"
+              data-confirm-variant="primary"
+              data-toast="{{ 'Marked as paid — moved to next cycle' if lang == 'en' else 'Ditandai lunas — dimajukan ke siklus berikutnya' }}">
+          <button type="submit" class="icon-btn icon-btn--row icon-btn--row-paid"
+                  aria-label="{{ t.mark_paid }} {{ sub.name }}" title="{{ t.mark_paid }}">
+            {{ icon('check', 15) }}
+          </button>
+        </form>
+        {% endif %}
+
         <a class="icon-btn icon-btn--row" href="{{ url_for('edit', sub_id=sub.id) }}"
            aria-label="{{ t.edit }} {{ sub.name }}" title="{{ t.edit }}">
           {{ icon('edit', 15) }}

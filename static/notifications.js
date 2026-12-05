@@ -1,90 +1,69 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'subtrack-notifications';
   var DESKTOP_KEY = 'subtrack-desktop-notif';
+  var DESKTOP_SHOWN_KEY = 'subtrack-desktop-shown';
   var IS_EN = document.documentElement.lang === 'en';
   var MILESTONES = IS_EN ? [
-    { days: 0, id: 'due_today', title: 'Due Today (0 days)', label: 'Payment is due today!' },
-    { days: 1, id: 'day_1', title: '1 Day Away', label: 'Payment is due tomorrow (1 day away).' },
-    { days: 3, id: 'day_3', title: '3 Days Away', label: 'Payment is due in 3 days.' },
-    { days: 7, id: 'day_7', title: '7 Days Away', label: 'Payment is due in 7 days.' }
+    { id: 'overdue', title: 'Overdue', label: 'Payment is overdue!' },
+    { id: 'due_today', title: 'Due Today (0 days)', label: 'Payment is due today!' },
+    { id: 'day_1', title: '1 Day Away', label: 'Payment is due tomorrow (1 day away).' },
+    { id: 'day_2', title: '2 Days Away', label: 'Payment is due in 2 days.' },
+    { id: 'day_3', title: '3 Days Away', label: 'Payment is due in 3 days.' },
+    { id: 'day_7', title: '7 Days Away', label: 'Payment is due in 7 days.' }
   ] : [
-    { days: 0, id: 'due_today', title: 'Jatuh Tempo Hari Ini', label: 'Tagihan jatuh tempo hari ini!' },
-    { days: 1, id: 'day_1', title: 'H-1 (Besok)', label: 'Tagihan jatuh tempo besok.' },
-    { days: 3, id: 'day_3', title: 'H-3 (3 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 3 hari.' },
-    { days: 7, id: 'day_7', title: 'H-7 (7 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 7 hari.' }
+    { id: 'overdue', title: 'Terlewat', label: 'Tagihan sudah melewati jatuh tempo!' },
+    { id: 'due_today', title: 'Jatuh Tempo Hari Ini', label: 'Tagihan jatuh tempo hari ini!' },
+    { id: 'day_1', title: 'H-1 (Besok)', label: 'Tagihan jatuh tempo besok.' },
+    { id: 'day_2', title: 'H-2 (2 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 2 hari.' },
+    { id: 'day_3', title: 'H-3 (3 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 3 hari.' },
+    { id: 'day_7', title: 'H-7 (7 Hari Lagi)', label: 'Tagihan jatuh tempo dalam 7 hari.' }
   ];
 
   function $(id) { return document.getElementById(id); }
 
-  function parseLocalDate(str) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str || '');
-    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
-  }
-
-  function loadAlerts() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; }
-    catch (e) { return []; }
-  }
-
-  function saveAlerts(list) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
-  }
-
-  function evaluateAlerts(subscriptions, todayDate) {
-    var now = todayDate || new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var existing = loadAlerts();
-    var byKey = {};
-    existing.forEach(function (a) { byKey[a.key] = a; });
-
-    var newlyTriggered = [];
-    (subscriptions || []).forEach(function (sub) {
-      var d = parseLocalDate(sub.next_billing_date);
-      if (!d) return;
-      var diffDays = Math.round((d - today) / 86400000);
-      MILESTONES.forEach(function (m) {
-        if (diffDays !== m.days) return;
-        var key = sub.id + ':' + m.id + ':' + sub.next_billing_date;
-        if (byKey[key]) return;
-        var fmtPrice = window.stFormatMoney
-          ? window.stFormatMoney(parseFloat(sub.price) || 0, sub.currency || 'IDR')
-          : ('Rp ' + String(Math.round(parseFloat(sub.price) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-        var alertObj = {
-          key: key,
-          subId: sub.id,
-          name: sub.name,
-          price: sub.price,
-          currency: sub.currency || 'IDR',
-          dueDate: sub.next_billing_date,
-          milestone: m.id,
-          title: m.title,
-          message: sub.name + ' (' + fmtPrice + ') — ' + m.label,
-          read: false,
-          dismissed: false,
-          createdAt: new Date().toISOString()
-        };
-        existing.unshift(alertObj);
-        byKey[key] = alertObj;
-        newlyTriggered.push(alertObj);
-      });
-    });
-
-    saveAlerts(existing);
-    return { alerts: existing, newlyTriggered: newlyTriggered };
-  }
-
   var serverAlerts = [];
+
+  function formatAlertMessage(a, milestoneObj) {
+    if (a && a.name != null && a.price != null && window.stFormatMoney) {
+      var fmtPrice = window.stFormatMoney(parseFloat(a.price) || 0, a.currency || 'IDR');
+      var m = milestoneObj || MILESTONES.find(function (x) { return x.id === a.milestone; });
+      if (m) return a.name + ' (' + fmtPrice + ') — ' + m.label;
+    }
+    return (a && a.message) || '';
+  }
+
+  function loadShownDesktopKeys() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(DESKTOP_SHOWN_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function saveShownDesktopKeys(keys) {
+    try { localStorage.setItem(DESKTOP_SHOWN_KEY, JSON.stringify(keys.slice(-100))); } catch (e) {}
+  }
 
   function maybeShowDesktopNotifications(items) {
     try {
       if (!items || !items.length) return;
       if (localStorage.getItem(DESKTOP_KEY) !== '1') return;
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      var shown = loadShownDesktopKeys();
+      var shownSet = {};
+      shown.forEach(function (k) { shownSet[k] = true; });
+      var added = false;
       items.forEach(function (item) {
-        new Notification('SubTrack • ' + item.title, { body: item.message });
+        var key = item.notif_key || String(item.id);
+        if (shownSet[key]) return;
+        shownSet[key] = true;
+        shown.push(key);
+        added = true;
+        var m = MILESTONES.find(function (x) { return x.id === item.milestone; });
+        var title = m ? m.title : item.title;
+        new Notification('SubTrack • ' + title, { body: formatAlertMessage(item, m) });
       });
+      if (added) saveShownDesktopKeys(shown);
     } catch (e) {}
   }
 
@@ -115,7 +94,7 @@
       var group = document.createElement('details');
       group.className = 'notif-group';
       group.setAttribute('data-milestone-group', m.id);
-      if (groupAlerts.some(function (a) { return !a.is_read; }) || m.id === 'due_today') {
+      if (groupAlerts.some(function (a) { return !a.is_read; }) || m.id === 'overdue' || m.id === 'due_today') {
         group.open = true;
       }
 
@@ -147,7 +126,7 @@
           '</div>';
         card.querySelector('strong').textContent = a.name;
         card.querySelector('.badge').textContent = a.due_date;
-        card.querySelector('.notif-item__msg').textContent = a.message;
+        card.querySelector('.notif-item__msg').textContent = formatAlertMessage(a, m);
 
         var readBtn = card.querySelector('[data-notif-read]');
         if (readBtn) {
@@ -236,18 +215,24 @@
       }
       if (!hasSupport) {
         desktopToggle.checked = false;
-        if (window.stUI && window.stUI.toast) window.stUI.toast('Desktop notifications are not supported in this browser.', 'error');
+        if (window.stUI && window.stUI.toast) {
+          window.stUI.toast(IS_EN ? 'Desktop notifications are not supported in this browser.' : 'Notifikasi desktop tidak didukung di browser ini.', 'error');
+        }
         return;
       }
       if (Notification.permission === 'denied') {
         desktopToggle.checked = false;
         try { localStorage.setItem(DESKTOP_KEY, '0'); } catch (e) {}
-        if (window.stUI && window.stUI.toast) window.stUI.toast('Browser notifications are blocked in site settings.', 'error');
+        if (window.stUI && window.stUI.toast) {
+          window.stUI.toast(IS_EN ? 'Browser notifications are blocked in site settings.' : 'Notifikasi browser diblokir di pengaturan situs.', 'error');
+        }
         return;
       }
       if (Notification.permission === 'granted') {
         try { localStorage.setItem(DESKTOP_KEY, '1'); } catch (e) {}
-        if (window.stUI && window.stUI.toast) window.stUI.toast('Desktop notifications enabled');
+        if (window.stUI && window.stUI.toast) {
+          window.stUI.toast(IS_EN ? 'Desktop notifications enabled' : 'Notifikasi desktop diaktifkan');
+        }
         return;
       }
       Notification.requestPermission().then(function (perm) {
@@ -255,15 +240,14 @@
         desktopToggle.checked = granted;
         try { localStorage.setItem(DESKTOP_KEY, granted ? '1' : '0'); } catch (e) {}
         if (window.stUI && window.stUI.toast) {
-          if (granted) window.stUI.toast('Desktop notifications enabled');
-          else if (perm === 'denied') window.stUI.toast('Permission denied in browser settings.', 'error');
+          if (granted) window.stUI.toast(IS_EN ? 'Desktop notifications enabled' : 'Notifikasi desktop diaktifkan');
+          else if (perm === 'denied') window.stUI.toast(IS_EN ? 'Permission denied in browser settings.' : 'Izin notifikasi ditolak di browser.', 'error');
         }
       });
     });
   }
 
   window.stNotifications = {
-    evaluateAlerts: evaluateAlerts,
     render: render,
     syncLocal: function (removedIds) {
       var removeSet = {};

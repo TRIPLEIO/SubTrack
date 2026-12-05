@@ -286,13 +286,6 @@
     });
   });
 
-  var langToggleBtn = $('lang-toggle-btn');
-  if (langToggleBtn) {
-    langToggleBtn.addEventListener('click', function () {
-      setLanguage(langToggleBtn.getAttribute('data-next-lang') || (LANG === 'id' ? 'en' : 'id'));
-    });
-  }
-
   function setDisplayCurrency(code) {
     var val = (code || 'IDR').toUpperCase();
     if (val === DISPLAY_CURRENCY) return;
@@ -332,7 +325,7 @@
       var wasSignedIn = guestBtn.getAttribute('data-signed-in') === '1';
       if (!wasSignedIn) {
         closeDrawers();
-        uiToast('Continuing in Guest Mode (Local-Only)');
+        uiToast(LANG === 'en' ? 'Continuing in Guest Mode (Local-Only)' : 'Melanjutkan di Mode Guest (Lokal)');
         return;
       }
       uiConfirm({
@@ -378,13 +371,15 @@
       fetch('/api/calendar/sync', { method: 'POST' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
         .then(function (res) {
-          if (!res.ok || !res.data.ok) throw new Error(res.data.error || 'Sync failed');
-          uiQueueToast('Synced ' + res.data.synced + '/' + res.data.total + ' subscriptions');
+          if (!res.ok || !res.data.ok) throw new Error(res.data.error || (LANG === 'en' ? 'Sync failed' : 'Sinkronisasi gagal'));
+          uiQueueToast(LANG === 'en'
+            ? ('Synced ' + res.data.synced + '/' + res.data.total + ' subscriptions')
+            : ('Berhasil sinkronisasi ' + res.data.synced + '/' + res.data.total + ' langganan'));
           window.location.reload();
         })
         .catch(function (err) {
           syncNowBtn.disabled = false;
-          uiToast(err.message || 'Calendar sync failed', 'error');
+          uiToast(err.message || (LANG === 'en' ? 'Calendar sync failed' : 'Sinkronisasi kalender gagal'), 'error');
         });
     });
   }
@@ -396,9 +391,11 @@
       var file = restoreInput.files && restoreInput.files[0];
       if (!file) return;
       uiConfirm({
-        title: 'Restore local backup?',
-        text: 'Current local subscriptions will be replaced by "' + file.name + '".',
-        ok: 'Restore',
+        title: LANG === 'en' ? 'Restore local backup?' : 'Pulihkan backup lokal?',
+        text: LANG === 'en'
+          ? ('Current local subscriptions will be replaced by "' + file.name + '".')
+          : ('Seluruh langganan lokal saat ini akan diganti dengan "' + file.name + '".'),
+        ok: LANG === 'en' ? 'Restore' : 'Pulihkan',
         variant: 'primary'
       }).then(function (yes) {
         if (!yes) { restoreInput.value = ''; return; }
@@ -407,12 +404,14 @@
         fetch('/api/restore', { method: 'POST', body: fd })
           .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
           .then(function (r) {
-            if (!r.ok || !r.data.ok) throw new Error(r.data.error || 'Restore failed');
-            uiQueueToast('Restored ' + r.data.count + ' subscriptions');
+            if (!r.ok || !r.data.ok) throw new Error(r.data.error || (LANG === 'en' ? 'Restore failed' : 'Gagal memulihkan backup'));
+            uiQueueToast(LANG === 'en'
+              ? ('Restored ' + r.data.count + ' subscriptions')
+              : ('Berhasil memulihkan ' + r.data.count + ' langganan'));
             window.location.reload();
           })
           .catch(function (err) {
-            uiToast(err.message || 'Invalid backup file', 'error');
+            uiToast(err.message || (LANG === 'en' ? 'Invalid backup file' : 'File backup tidak valid'), 'error');
             restoreInput.value = '';
           });
       });

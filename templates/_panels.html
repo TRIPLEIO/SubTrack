@@ -6,28 +6,28 @@
 <aside class="drawer" id="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
   <div class="drawer__head">
     <div>
-      <h2 id="auth-title">Account &amp; Sync Mode</h2>
-      <p class="drawer__sub">{{ 'Signed-In Mode (Google)' if auth_state.signed_in else 'Guest Mode (Offline / Local-Only)' }}</p>
+      <h2 id="auth-title">{{ t.auth_panel_title }}</h2>
+      <p class="drawer__sub">{{ t.auth_signed_in_sub if auth_state.signed_in else t.auth_guest_sub }}</p>
     </div>
-    <button type="button" class="icon-btn icon-btn--small" data-drawer-close aria-label="Close Account Menu">
+    <button type="button" class="icon-btn icon-btn--small" data-drawer-close aria-label="{{ 'Close Account Menu' if lang == 'en' else 'Tutup Menu Akun' }}">
       {{ icon('x', 18) }}
     </button>
   </div>
 
   <div class="drawer__body">
     <section class="pref-section">
-      <h3 class="pref-section__title">Choose Mode</h3>
+      <h3 class="pref-section__title">{{ t.choose_mode }}</h3>
       <p class="pref-section__desc">
-        Switch between offline Guest Mode and Google Signed-In Mode. Guest subscriptions are migrated automatically when you sign in with Google.
+        {{ t.choose_mode_desc }}
       </p>
       <div class="auth-card__actions">
         <button type="button" class="btn btn--secondary btn--auth" id="continue-guest-btn"
                 data-signed-in="{{ '1' if auth_state.signed_in else '0' }}">
-          Continue as Guest (Local-Only)
+          {{ t.continue_guest_local }}
         </button>
         {% if auth_state.signed_in %}
         <form method="POST" action="{{ url_for('logout') }}" id="google-logout-form">
-          <button type="submit" class="btn btn--secondary btn--auth">Sign out of Google</button>
+          <button type="submit" class="btn btn--secondary btn--auth">{{ t.sign_out_google }}</button>
         </form>
         {% else %}
         <a class="btn btn--primary btn--auth btn--google" id="google-signin-btn"
@@ -40,11 +40,11 @@
             <path fill="#FBBC05" d="M5.28 14.26A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.55.38-2.26V6.63H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.37l4.01-3.11Z"/>
             <path fill="#EA4335" d="M12 4.78c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.63l4.01 3.11C6.23 6.89 8.88 4.78 12 4.78Z"/>
           </svg>
-          <span>Sign in with Google</span>
+          <span>{{ t.sign_in_google }}</span>
         </a>
         {% if not auth_state.oauth_configured %}
         <div class="oauth-setup-box">
-          <p class="oauth-setup-box__title">Google OAuth Setup Required</p>
+          <p class="oauth-setup-box__title">{{ t.oauth_setup_title }}</p>
           <ol class="oauth-setup-list">
             <li>Enable <strong>Google Calendar API</strong> in Google Cloud Console.</li>
             <li>Create <strong>OAuth 2.0 Web Client</strong> credentials.</li>
@@ -58,21 +58,21 @@
     </section>
 
     <section class="pref-section">
-      <h3 class="pref-section__title">Google Calendar Sync</h3>
+      <h3 class="pref-section__title">{{ t.gcal_sync_title }}</h3>
       {% if auth_state.signed_in %}
-      <p class="pref-section__desc">Sync active subscription billing dates to your primary Google Calendar (<code>calendar.events</code>).</p>
+      <p class="pref-section__desc">{{ t.gcal_sync_desc_pre }} (<code>calendar.events</code>).</p>
       <button type="button" class="btn btn--primary btn--sm" id="sync-now-btn">
-        Sync Now to Google Calendar
+        {{ t.sync_now_btn }}
       </button>
       {% else %}
       <div class="sync-lock-note" id="sync-locked-notice">
         {{ icon('shield', 16) }}
-        <span><strong>Locked in Guest Mode:</strong> Sign-in required for Google Calendar sync.</span>
+        <span><strong>{{ t.sync_locked_label }}</strong> {{ t.sync_locked_desc }}</span>
       </div>
       <a href="{{ url_for('connect_calendar') }}" class="btn btn--primary btn--sm" id="guest-sync-signin-btn"
          data-google-signin="1"
          data-oauth-configured="{{ '1' if auth_state.oauth_configured else '0' }}">
-        Sign in with Google to Sync
+        {{ t.signin_to_sync }}
       </a>
       {% endif %}
     </section>
@@ -121,9 +121,9 @@
   <div class="drawer__head">
     <div>
       <h2 id="prefs-title">{{ t.prefs_title }}</h2>
-      <p class="drawer__sub">{{ 'Signed-In Mode' if auth_state.signed_in else 'Guest Mode • Offline / Local-Only' }}</p>
+      <p class="drawer__sub">{{ t.prefs_signed_in_sub if auth_state.signed_in else t.prefs_guest_sub }}</p>
     </div>
-    <button type="button" class="icon-btn icon-btn--small" data-drawer-close aria-label="Close Preferences">
+    <button type="button" class="icon-btn icon-btn--small" data-drawer-close aria-label="{{ 'Close Preferences' if lang == 'en' else 'Tutup Pengaturan' }}">
       {{ icon('x', 18) }}
     </button>
   </div>
@@ -183,8 +183,8 @@
     </section>
 
     <section class="pref-section">
-      <h3 class="pref-section__title">Offline Backup &amp; Restore</h3>
-      <p class="pref-section__desc">Export or import all local subscriptions, history, and trash as a portable JSON file.</p>
+      <h3 class="pref-section__title">{{ t.backup_restore_title }}</h3>
+      <p class="pref-section__desc">{{ t.backup_restore_desc }}</p>
       <div class="pref-actions">
         <a class="btn btn--secondary btn--sm" href="{{ url_for('api_backup') }}">
           {{ icon('download', 15) }} Backup (JSON)
@@ -197,8 +197,8 @@
     </section>
 
     <section class="pref-section">
-      <h3 class="pref-section__title">Export Summary Report</h3>
-      <p class="pref-section__desc">Download a spreadsheet-ready CSV summary report of your active subscriptions.</p>
+      <h3 class="pref-section__title">{{ t.export_report_title }}</h3>
+      <p class="pref-section__desc">{{ t.export_report_desc }}</p>
       <div class="pref-actions">
         <a class="btn btn--secondary btn--sm" href="{{ url_for('api_export_report', format='csv') }}">
           {{ icon('download', 15) }} Report (CSV)
@@ -209,11 +209,11 @@
     <section class="pref-section pref-privacy">
       <div class="pref-privacy__head">
         {{ icon('shield', 18) }}
-        <h3 class="pref-section__title pref-privacy__title">Privacy Policy</h3>
+        <h3 class="pref-section__title pref-privacy__title">{{ t.privacy_title }}</h3>
       </div>
       <p class="pref-section__desc">
-        <strong>Guest Mode (Local-Only):</strong> All subscriptions, history, trash, notifications, and preferences stay 100% local on this device with no internet connection required.<br>
-        <strong>Signed-In Mode (Google Calendar Sync):</strong> Only when you explicitly sign in with Google, SubTrack requests the minimal <code>calendar.events</code> scope to sync your billing dates to your primary Google Calendar.
+        <strong>{{ t.privacy_guest_label }}</strong> {{ t.privacy_guest_desc }}<br>
+        <strong>{{ t.privacy_signed_label }}</strong> {{ t.privacy_signed_desc_pre }} <code>calendar.events</code> {{ t.privacy_signed_desc_post }}
       </p>
     </section>
   </div>

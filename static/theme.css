@@ -1204,6 +1204,20 @@ body:has(.form) .app { max-width: 500px; }
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+.icon-btn--row-paid {
+  color: var(--positive);
+  opacity: 0.86;
+}
+.icon-btn--row-paid:hover {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+.icon-btn--row-paid:focus-visible {
+  background: var(--positive-bg);
+  color: var(--positive);
+  outline: 2px solid var(--positive);
+  outline-offset: 2px;
+}
 .icon-btn--row-danger:hover {
   background: var(--signal-bg);
   color: var(--signal);
@@ -1213,6 +1227,30 @@ body:has(.form) .app { max-width: 500px; }
   color: var(--signal);
   outline: 2px solid var(--signal);
   outline-offset: 2px;
+}
+
+.past-date-hint {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.past-date-hint__btn {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.past-date-hint__btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* Unified High-Contrast Focus States (Light & Dark) */

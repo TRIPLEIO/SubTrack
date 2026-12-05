@@ -4,13 +4,15 @@ reminder.py — Logika pengingat langganan (Anggota 3 / Inisial M).
 Modul ini berisi seluruh logika Python untuk:
 1. Menghitung sisa hari menuju tanggal tagihan berikutnya (pakai modul datetime).
 2. Menentukan status peringatan H-3 (badge merah / kuning).
-3. Menghitung total pengeluaran per bulan & per tahun
-   (langganan tahunan otomatis dikonversi ke rata-rata bulanan).
+3. Menghitung total pengeluaran per bulan & per tahun lintas mata uang
+   (sumber tunggal CURRENCY_RATES_IDR; tahunan otomatis dibagi 12).
+4. Memajukan tanggal tagihan ke siklus berikutnya (advance_billing_date).
 
 Dipakai oleh app.py:
     subscriptions = reminder.process_subscriptions(subscriptions)
-    total_monthly = reminder.calculate_monthly_total(subscriptions)
-    total_yearly  = reminder.calculate_yearly_total(subscriptions)
+    total_monthly = reminder.calculate_monthly_total(subscriptions, display_cur)
+    total_yearly  = reminder.calculate_yearly_total(subscriptions, display_cur)
+    next_due      = reminder.advance_billing_date(due_date, billing_cycle)
 
 Format data yang dibaca (sesuai database.py milik P), contoh 1 langganan:
     {
@@ -23,6 +25,7 @@ Format data yang dibaca (sesuai database.py milik P), contoh 1 langganan:
     }
 """
 
+import calendar
 from datetime import date, datetime
 
 # Batas pengingat: tagihan yang jatuh tempo dalam <= 3 hari diberi badge (H-3)
@@ -38,6 +41,16 @@ NAMA_BULAN = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ]
+
+# Kurs perkiraan ke IDR (sinkron dengan app.py & database.py)
+CURRENCY_RATES_IDR = {
+    "IDR": 1.0,
+    "USD": 18100.0,
+    "EUR": 21000.0,
+    "GBP": 24300.0,
+    "CNY": 2650.0,
+    "JPY": 116.0,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -139,22 +152,55 @@ def is_tahunan(billing_cycle):
     return any(kata in teks for kata in KATA_TAHUNAN)
 
 
-def biaya_bulanan(sub):
-    """Biaya rata-rata per bulan dari 1 langganan (tahunan dibagi 12)."""
+def advance_billing_date(next_billing_date, billing_cycle, today=None):
+    """Memajukan tanggal tagihan ke siklus berikutnya yang berada setelah today."""
+    base = parse_tanggal(next_billing_date)
+    if base is None:
+        return None
+    if today is None:
+        today = date.today()
+    yearly = is_tahunan(billing_cycle)
+    if yearly:
+        step = max(1, today.year - base.year)
+    else:
+        step = max(1, (today.year - base.year) * 12 + (today.month - base.month))
+    while True:
+        if yearly:
+            year = base.year + step
+            month = base.month
+        else:
+            total_months = (base.year * 12 + (base.month - 1)) + step
+            year, month0 = divmod(total_months, 12)
+            month = month0 + 1
+        day = min(base.day, calendar.monthrange(year, month)[1])
+        candidate = date(year, month, day)
+        if candidate > today:
+            return candidate.isoformat()
+        step += 1
+
+
+def biaya_bulanan(sub, target_currency="IDR"):
+    """Biaya rata-rata per bulan dari 1 langganan (tahunan dibagi 12), dikonversi ke target_currency."""
     harga = float(sub.get("price") or 0)
+    src = (sub.get("currency") or "IDR").upper()
+    dst = (target_currency or "IDR").upper()
+    if src != dst:
+        src_rate = CURRENCY_RATES_IDR.get(src, 1.0)
+        dst_rate = CURRENCY_RATES_IDR.get(dst, 1.0)
+        harga = harga * (src_rate / dst_rate)
     if is_tahunan(sub.get("billing_cycle")):
         return harga / 12
     return harga
 
 
-def calculate_monthly_total(subscriptions):
-    """Total pengeluaran per bulan dari semua langganan."""
-    return round(sum(biaya_bulanan(sub) for sub in subscriptions), 2)
+def calculate_monthly_total(subscriptions, target_currency="IDR"):
+    """Total pengeluaran per bulan dari semua langganan dalam target_currency."""
+    return round(sum(biaya_bulanan(sub, target_currency) for sub in subscriptions), 2)
 
 
-def calculate_yearly_total(subscriptions):
-    """Total pengeluaran per tahun (bulanan x 12, tahunan dihitung 1x)."""
-    return round(sum(biaya_bulanan(sub) * 12 for sub in subscriptions), 2)
+def calculate_yearly_total(subscriptions, target_currency="IDR"):
+    """Total pengeluaran per tahun (bulanan x 12, tahunan dihitung 1x) dalam target_currency."""
+    return round(sum(biaya_bulanan(sub, target_currency) * 12 for sub in subscriptions), 2)
 
 
 def count_due(subscriptions):

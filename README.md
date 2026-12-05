@@ -25,16 +25,16 @@
 
 | Fitur | Keterangan |
 |---|---|
-| **CRUD langganan** | Tambah, lihat, edit, arsipkan, dan hapus data langganan (nama, harga, mata uang, kategori, siklus, tanggal tagihan). |
-| **Ringkasan pengeluaran & mata uang tampilan** | Total pengeluaran bulanan & estimasi tahunan (langganan tahunan otomatis dihitung `harga ÷ 12`). Tersedia pemilih **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) di Settings; nominal asli tetap tersimpan utuh di SQLite dan hanya menampilkan subtotal konversi bila mata uang langganan berbeda. |
-| **Timeline tagihan 30 hari** | Sumbu tanggal horizontal bulanan dengan titik proporsional biaya, batas 3 jalur vertikal + pil cluster `+N` untuk tanggal padat, navigasi antarbulan, tombol lompat ke bulan tagihan berikutnya, serta *unselect* (klik ulang / klik luar / `Esc`). |
-| **Pengingat & notifikasi** | Milestone otomatis **H-7, H-3, H-1, dan Hari Ini**, panel notifikasi berkelompok dengan *mark read*, *bulk dismiss*, dan opsi notifikasi desktop. |
+| **CRUD & tandai lunas** | Tambah, lihat, edit (hanya langganan aktif), **Tandai lunas** 1-klik (`POST /mark-paid/<id>`) untuk tagihan hari ini/terlewat agar maju ke siklus berikutnya, serta bantuan otomatis di form bila tanggal yang dipilih sudah lewat. |
+| **Ringkasan pengeluaran & mata uang tampilan** | Total pengeluaran bulanan & estimasi tahunan (`harga ÷ 12` untuk tahunan). Pemilih **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) di Settings berbagi satu sumber kurs (`reminder.py` → backend & frontend); form tambah otomatis mengikuti mata uang tampilan, sementara nominal asli tetap utuh di SQLite. |
+| **Timeline tagihan 30 hari** | Sumbu tanggal horizontal bulanan dengan titik proporsional biaya, batas 3 jalur vertikal + pil cluster `+N` untuk tanggal padat, navigasi antarbulan, tombol lompat ke bulan tagihan berikutnya, *unselect* (klik ulang / klik luar / `Esc`), serta tidak memproyeksikan tagihan bulan sebelumnya yang belum dibayar sebagai tagihan mendatang. |
+| **Pengingat & notifikasi** | Milestone otomatis **Terlewat, Hari Ini, H-1, H-2, H-3, dan H-7**; panel notifikasi berkelompok mengikuti bahasa & Display currency aktif, *mark read*, *bulk dismiss*, dan notifikasi desktop terdeduplikasi. |
 | **Pencarian, filter & sortir** | Cari real-time berdasarkan nama/kategori, filter siklus (`Semua` / `Bulanan` / `Tahunan`), filter `Jatuh Tempo ≤ 3 Hari`, kategori, dan urutan (jatuh tempo terdekat, termahal, termurah, nama A–Z). |
-| **Riwayat, Sampah & aksi massal** | Arsipkan langganan ke **History**, pindahkan ke **Trash** dengan retensi otomatis **30 hari**, pulihkan satuan/massal, atau hapus permanen. |
-| **Backup, Restore & Ekspor** | Backup/restore seluruh data lokal sebagai JSON (`GET /api/backup`, `POST /api/restore`) dan ekspor laporan ringkasan CSV/JSON (`GET /api/export-report`). |
-| **Dwibahasa & Tema** | Toggle **Bahasa Indonesia / English** (`POST /api/language`), **Light / Dark Mode**, dan 3 aksen warna (*Ink*, *Terracotta*, *Slate*). |
-| **Guest Mode & Google Calendar Sync** | **Guest Mode** berjalan 100% offline/lokal. Opsional: masuk dengan **Google OAuth 2.0** untuk sinkronisasi jadwal tagihan ke Google Calendar (`calendar.events`) dan migrasi otomatis data Guest. |
-| **API JSON** | `GET /api/subscriptions`, `GET /api/notifications`, `POST /api/display-currency`, `POST /api/language`, `POST /api/calendar/sync`, `GET /api/backup`, `POST /api/restore`, `GET /api/export-report`. |
+| **Riwayat, Sampah & aksi massal** | Arsipkan langganan aktif ke **History**, pindahkan ke **Trash** dengan retensi otomatis **30 hari**, pulihkan satuan/massal (otomatis membuat ulang event Google Calendar bila masuk), atau hapus permanen. |
+| **Backup, Restore & Ekspor** | Backup/restore seluruh data lokal sebagai JSON (`GET /api/backup`, `POST /api/restore` dengan validasi siklus & tanggal) dan ekspor laporan ringkasan CSV/JSON (`GET /api/export-report`). |
+| **Dwibahasa & Tema** | Toggle **Bahasa Indonesia / English** (`POST /api/language`) menyeluruh (termasuk seluruh drawer & toast), **Light / Dark Mode**, dan 3 aksen warna (*Ink*, *Terracotta*, *Slate*). |
+| **Guest Mode & Google Calendar Sync** | **Guest Mode** berjalan 100% offline/lokal. Opsional: masuk dengan **Google OAuth 2.0** untuk sinkronisasi jadwal tagihan ke Google Calendar (`calendar.events`) saat tambah, edit, tandai lunas, maupun pulihkan dari Riwayat/Sampah. |
+| **API & Aksi** | `GET /api/subscriptions`, `GET /api/notifications`, `POST /mark-paid/<id>`, `POST /api/display-currency`, `POST /api/language`, `POST /api/calendar/sync`, `GET /api/backup`, `POST /api/restore`, `GET /api/export-report`. |
 
 ## Teknologi
 
@@ -49,20 +49,20 @@
 
 ```
 tugas-kelompok-ddp1-exp/
-├── app.py                   # Routing Flask (auth/guest, CRUD, history/trash, display currency, backup/restore, API, security headers)
-├── database.py              # Koneksi SQLite terparameterisasi, CRUD langganan, history/trash (30 hari), dan notifikasi
+├── app.py                   # Routing Flask (auth/guest, CRUD, mark-paid, history/trash, display currency, backup/restore, API, security headers)
+├── database.py              # Koneksi SQLite terparameterisasi, CRUD langganan, history/trash (30 hari), dan notifikasi (termasuk overdue & H-2)
 ├── gcal_service.py          # Google OAuth 2.0 (PKCE), enkripsi Fernet token sesi, dan Google Calendar sync
-├── reminder.py              # Logika sisa hari, status H-3, dan total biaya bulanan/tahunan
-├── test_reminder.py         # Unit test untuk reminder.py (13 test)
-├── test_history_trash.py    # Integration test untuk History & Trash (retensi 30 hari, batch restore/purge)
-├── test_offline_features.py # Integration test untuk display currency, batch actions, backup/restore, export, IDOR & security headers
-├── test_auth_sync_notif.py  # Integration test untuk Guest/Google Auth, OAuth state, Fernet token, sync & notifikasi
+├── reminder.py              # Sumber kurs tunggal, sisa hari, status H-3, advance_billing_date(), dan total biaya multi-mata uang
+├── test_reminder.py         # Unit test untuk reminder.py (15 test: sisa hari, status, multi-currency, advance_billing_date)
+├── test_history_trash.py    # Integration test untuk History & Trash (5 test: retensi 30 hari, batch restore/purge)
+├── test_offline_features.py # Integration test untuk display currency, mark-paid, batch, backup/restore, export, IDOR & security headers (16 test)
+├── test_auth_sync_notif.py  # Integration test untuk Guest/Google Auth, OAuth state, Fernet token, sync edit/restore & notifikasi (13 test)
 ├── requirements.txt         # Daftar library Python (Flask, gunicorn, cryptography, Google API)
 ├── .env.example             # Contoh konfigurasi environment variables (SECRET_KEY, FLASK_DEBUG, Google OAuth)
 ├── templates/
-│   ├── base.html            # Kerangka HTML utama, theme bootstrap, data-currency, dan favicon
-│   ├── index.html           # Dashboard: hero total, timeline 30 hari, filter, dan daftar baris langganan
-│   ├── form.html            # Form tambah / edit langganan
+│   ├── base.html            # Kerangka HTML utama, theme bootstrap, data-currency, data-rates, dan favicon
+│   ├── index.html           # Dashboard: hero total, timeline 30 hari, filter, baris langganan & tombol Tandai lunas
+│   ├── form.html            # Form tambah / edit langganan (default mata uang aktif + bantuan tanggal lewat)
 │   ├── login.html           # Halaman masuk (Google OAuth & Guest Mode)
 │   ├── history.html         # Arsip riwayat langganan terdahulu
 │   ├── trash.html           # Sampah (retensi 30 hari) & pemulihan
@@ -134,11 +134,12 @@ sisa_hari = (tanggal_tagihan - date.today()).days
 | `> 3` | `aman` | Normal |
 | tanggal tidak valid | `invalid` | Ditaruh paling bawah |
 
-**3. Total biaya & konversi**:
+**3. Total biaya, konversi & pemajuan siklus**:
 - Langganan bulanan: biaya per bulan = `harga`
 - Langganan tahunan: biaya per bulan = `harga ÷ 12`
 - Total tahunan = `total biaya per bulan × 12`
-- Konversi tampilan ke **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) dihitung saat render tanpa mengubah nominal asli di SQLite; langganan dalam mata uang yang sama ditampilkan persis tanpa pembulatan ulang.
+- Konversi tampilan ke **Display currency** (`IDR`, `USD`, `EUR`, `GBP`, `CNY`, `JPY`) bersumber dari satu tabel kurs (`reminder.CURRENCY_RATES_IDR`) dan dihitung saat render tanpa mengubah nominal asli di SQLite.
+- `advance_billing_date()` memajukan tanggal tagihan terlewat / hari ini ke siklus bulanan atau tahunan berikutnya dengan *month-end clamping* aman (`31 Jan → 28 Feb`, kabisat `29 Feb → 28 Feb`).
 
 ## Arsitektur Keamanan
 
@@ -150,10 +151,10 @@ sisa_hari = (tanggal_tagihan - date.today()).days
 
 ## Pengujian
 
-Jalankan seluruh test suite (39 unit & integration tests) dan verifikasi kompilasi modul:
+Jalankan seluruh test suite (49 unit & integration tests) dan verifikasi kompilasi modul:
 
 ```bash
-# Seluruh unit & integration tests (39 test)
+# Seluruh unit & integration tests (49 test)
 python -m unittest discover -v
 
 # Verifikasi syntax seluruh modul Python
@@ -163,7 +164,7 @@ python -m py_compile app.py database.py gcal_service.py reminder.py
 python reminder.py
 ```
 
-Cakupan pengujian meliputi: logika pengingat H-3 & edge case tanggal (`test_reminder.py`), History & Trash retensi 30 hari (`test_history_trash.py`), display currency, batch actions, backup/restore JSON, ekspor CSV/JSON, proteksi open-redirect, isolasi IDOR lintas user, dan security headers (`test_offline_features.py`), serta Guest/Google OAuth, enkripsi Fernet, sinkronisasi Calendar, dan notifikasi (`test_auth_sync_notif.py`).
+Cakupan pengujian meliputi: logika pengingat H-3, multi-mata uang & `advance_billing_date()` (`test_reminder.py`), History & Trash retensi 30 hari (`test_history_trash.py`), display currency, mark-paid, guard edit/arsip item non-aktif, batch actions, backup/restore JSON, ekspor CSV/JSON, proteksi open-redirect, isolasi IDOR lintas user, dan security headers (`test_offline_features.py`), serta Guest/Google OAuth, enkripsi Fernet, sinkronisasi Calendar pada edit/restore, dan notifikasi overdue/H-2 (`test_auth_sync_notif.py`).
 
 ## Pembagian Tugas Tim
 

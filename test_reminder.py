@@ -72,6 +72,42 @@ class TestPengeluaran(unittest.TestCase):
         self.assertFalse(reminder.is_tahunan("Bulanan"))
         self.assertFalse(reminder.is_tahunan(None))
 
+    def test_mixed_currency_totals(self):
+        usd_sub = {"name": "ChatGPT", "price": 10, "currency": "USD", "billing_cycle": "Bulanan", "next_billing_date": tgl(5)}
+        idr_sub = {"name": "Spotify", "price": 181000, "currency": "IDR", "billing_cycle": "Bulanan", "next_billing_date": tgl(5)}
+        self.assertEqual(reminder.calculate_monthly_total([usd_sub, idr_sub], "IDR"), 362000.0)
+        self.assertEqual(reminder.calculate_monthly_total([usd_sub, idr_sub], "USD"), 20.0)
+        self.assertEqual(reminder.calculate_yearly_total([usd_sub, idr_sub], "USD"), 240.0)
+
+    def test_advance_billing_date(self):
+        # Dec 4 entered on Dec 5 -> Jan 4 next year
+        self.assertEqual(
+            reminder.advance_billing_date("2026-12-04", "Bulanan", date(2026, 12, 5)),
+            "2027-01-04",
+        )
+        # Due today Dec 5 -> Jan 5
+        self.assertEqual(
+            reminder.advance_billing_date("2026-12-05", "Bulanan", date(2026, 12, 5)),
+            "2027-01-05",
+        )
+        # Multi-month overdue Oct 4 on Dec 5 -> jumps to Jan 4
+        self.assertEqual(
+            reminder.advance_billing_date("2026-10-04", "Bulanan", date(2026, 12, 5)),
+            "2027-01-04",
+        )
+        # Month-end clamping: Jan 31 -> Feb 28
+        self.assertEqual(
+            reminder.advance_billing_date("2026-01-31", "Bulanan", date(2026, 2, 1)),
+            "2026-02-28",
+        )
+        # Yearly leap day clamping: 2024-02-29 -> 2025-02-28
+        self.assertEqual(
+            reminder.advance_billing_date("2024-02-29", "Tahunan", date(2024, 3, 1)),
+            "2025-02-28",
+        )
+        # Invalid date -> None
+        self.assertIsNone(reminder.advance_billing_date("invalid", "Bulanan", date(2026, 12, 5)))
+
 
 class TestProcess(unittest.TestCase):
     def test_urutan_dan_field(self):
