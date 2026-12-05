@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Sampah – SubTrack{% endblock %}
+{% block title %}{{ t.trash_title }} – SubTrack{% endblock %}
 
 {% block content %}
-{% from "_icons.html" import icon, category_icon %}
+{% from "_icons.html" import icon %}
 
 <header class="form-head">
   <div class="subpage-nav">
@@ -27,11 +27,11 @@
   <div class="section-head section-head--flush">
     <h2>{{ subscriptions|length }} {{ t.trash_items_suffix }}</h2>
     <form method="POST" action="{{ url_for('trash_empty') }}"
-          data-confirm="Kosongkan seluruh Sampah?"
-          data-confirm-title="Kosongkan Sampah?"
-          data-confirm-text="Semua {{ subscriptions|length }} langganan di Sampah akan dihapus permanen dan tidak bisa dipulihkan."
-          data-confirm-ok="Kosongkan"
-          data-toast="Sampah dikosongkan">
+          data-confirm="{{ 'Empty all items in Trash?' if lang == 'en' else 'Kosongkan seluruh Sampah?' }}"
+          data-confirm-title="{{ 'Empty Trash?' if lang == 'en' else 'Kosongkan Sampah?' }}"
+          data-confirm-text="{{ ('All ' ~ subscriptions|length ~ ' subscriptions in Trash will be permanently deleted and cannot be recovered.') if lang == 'en' else ('Semua ' ~ subscriptions|length ~ ' langganan di Sampah akan dihapus permanen dan tidak bisa dipulihkan.') }}"
+          data-confirm-ok="{{ 'Empty Trash' if lang == 'en' else 'Kosongkan' }}"
+          data-toast="{{ 'Trash emptied' if lang == 'en' else 'Sampah dikosongkan' }}">
       <button type="submit" class="link-danger">{{ t.trash_empty_btn }}</button>
     </form>
   </div>
@@ -51,17 +51,26 @@
 
   <div class="list" id="sub-list">
     {% for sub in subscriptions %}
+    {% set bm = sub.name|brand_meta %}
+    {% set cur_code = (sub.currency or 'IDR')|upper %}
+    {% set disp_p = sub.price|display_money_parts(cur_code, display_currency) %}
     <article class="card card--muted">
       <div class="card__row">
         <label class="card__select" aria-label="Select {{ sub.name }}">
           <input type="checkbox" class="card__check" value="{{ sub.id }}">
         </label>
-        <span class="service-icon">{{ category_icon(sub.category, 18) }}</span>
+        <span class="brand-tile" style="background:{{ bm.bg }};color:{{ bm.fg }}" aria-hidden="true">{{ bm.label }}</span>
         <div class="card__title">
           <h3>{{ sub.name }}</h3>
-          <p>{{ sub.billing_cycle }} • {{ sub.category }}</p>
+          <div class="sub-row__meta">
+            <span class="sub-row__plan">{{ sub.billing_cycle|localize_cycle(lang) }}</span>
+            <span class="sub-row__cat">{{ sub.category|localize_category(lang) }}</span>
+          </div>
         </div>
-        <span class="card__price" data-price="{{ sub.price }}" data-currency="{{ sub.currency or 'IDR' }}">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
+        <div class="sub-row__amount">
+          <span class="card__price"><span class="cur-prefix">{{ disp_p.prefix }}</span><span class="cur-digits">{{ disp_p.digits }}</span></span>
+          {% if cur_code != display_currency %}<span class="sub-row__cadence"><span class="sub-row__orig">{{ sub.price|format_currency(cur_code) }}</span></span>{% endif %}
+        </div>
       </div>
       <div class="card__row card__row--foot">
         <span class="card__due">{{ t.deleted_on }} {{ sub.deleted_label }}</span>
@@ -70,23 +79,23 @@
             {{ sub.purge_countdown }}
           </span>
           <form method="POST" action="{{ url_for('trash_restore', sub_id=sub.id) }}"
-                data-confirm="Pulihkan {{ sub.name }}?"
-                data-confirm-title="Pulihkan langganan?"
-                data-confirm-text="{{ sub.name }} akan dikembalikan dari Sampah."
-                data-confirm-ok="Ya, pulihkan"
+                data-confirm="{{ ('Restore ' ~ sub.name ~ '?') if lang == 'en' else ('Pulihkan ' ~ sub.name ~ '?') }}"
+                data-confirm-title="{{ 'Restore subscription?' if lang == 'en' else 'Pulihkan langganan?' }}"
+                data-confirm-text="{{ (sub.name ~ ' will be restored from Trash.') if lang == 'en' else (sub.name ~ ' akan dikembalikan dari Sampah.') }}"
+                data-confirm-ok="{{ 'Restore' if lang == 'en' else 'Ya, pulihkan' }}"
                 data-confirm-variant="primary"
-                data-toast="Langganan dipulihkan">
-            <button type="submit" class="icon-btn icon-btn--small" aria-label="Pulihkan {{ sub.name }}" title="Pulihkan">
+                data-toast="{{ 'Subscription restored' if lang == 'en' else 'Langganan dipulihkan' }}">
+            <button type="submit" class="icon-btn icon-btn--small" aria-label="{{ ('Restore ' ~ sub.name) if lang == 'en' else ('Pulihkan ' ~ sub.name) }}" title="{{ 'Restore' if lang == 'en' else 'Pulihkan' }}">
               {{ icon('restore', 15) }}
             </button>
           </form>
           <form method="POST" action="{{ url_for('trash_delete', sub_id=sub.id) }}"
-                data-confirm="Hapus permanen {{ sub.name }}?"
-                data-confirm-title="Hapus permanen?"
-                data-confirm-text="{{ sub.name }} akan dihapus selamanya dan tidak bisa dikembalikan lagi."
-                data-confirm-ok="Hapus permanen"
-                data-toast="Dihapus permanen">
-            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus permanen {{ sub.name }}" title="Hapus permanen">
+                data-confirm="{{ ('Permanently delete ' ~ sub.name ~ '?') if lang == 'en' else ('Hapus permanen ' ~ sub.name ~ '?') }}"
+                data-confirm-title="{{ 'Delete permanently?' if lang == 'en' else 'Hapus permanen?' }}"
+                data-confirm-text="{{ (sub.name ~ ' will be deleted forever and cannot be recovered.') if lang == 'en' else (sub.name ~ ' akan dihapus selamanya dan tidak bisa dikembalikan lagi.') }}"
+                data-confirm-ok="{{ 'Delete permanently' if lang == 'en' else 'Hapus permanen' }}"
+                data-toast="{{ 'Deleted permanently' if lang == 'en' else 'Dihapus permanen' }}">
+            <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="{{ ('Permanently delete ' ~ sub.name) if lang == 'en' else ('Hapus permanen ' ~ sub.name) }}" title="{{ 'Delete permanently' if lang == 'en' else 'Hapus permanen' }}">
               {{ icon('trash', 15) }}
             </button>
           </form>

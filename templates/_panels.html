@@ -142,6 +142,20 @@
     </section>
 
     <section class="pref-section">
+      <h3 class="pref-section__title">{{ t.display_currency }}</h3>
+      <div class="currency-grid" role="group" aria-label="{{ t.display_currency }}">
+        {% for code in supported_currencies %}
+        <button type="button"
+                class="currency-btn{% if display_currency == code %} is-active{% endif %}"
+                data-currency-set="{{ code }}"
+                aria-pressed="{{ 'true' if display_currency == code else 'false' }}">
+          {{ code }}
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="pref-section">
       <h3 class="pref-section__title">{{ t.appearance }}</h3>
       <div class="theme-switch" role="group" aria-label="Theme mode">
         <button type="button" class="theme-switch__btn" data-theme-set="light" aria-pressed="true">
@@ -157,13 +171,13 @@
       <h3 class="pref-section__title">{{ t.accent_color }}</h3>
       <div class="accent-grid" role="group" aria-label="Accent color theme">
         <button type="button" class="accent-btn" data-accent-set="blue" aria-pressed="true">
-          <span class="accent-swatch accent-swatch--blue"></span> Lime
+          <span class="accent-swatch accent-swatch--blue"></span> Ink
         </button>
         <button type="button" class="accent-btn" data-accent-set="pink" aria-pressed="false">
-          <span class="accent-swatch accent-swatch--pink"></span> Rose
+          <span class="accent-swatch accent-swatch--pink"></span> Terracotta
         </button>
         <button type="button" class="accent-btn" data-accent-set="yellow" aria-pressed="false">
-          <span class="accent-swatch accent-swatch--yellow"></span> Amber
+          <span class="accent-swatch accent-swatch--yellow"></span> Slate
         </button>
       </div>
     </section>
@@ -202,53 +216,5 @@
         <strong>Signed-In Mode (Google Calendar Sync):</strong> Only when you explicitly sign in with Google, SubTrack requests the minimal <code>calendar.events</code> scope to sync your billing dates to your primary Google Calendar.
       </p>
     </section>
-  </div>
-</aside>
-
-<!-- Monthly Calendar Tracking Side Widget -->
-<aside class="drawer" id="calendar-panel" role="dialog" aria-modal="true" aria-labelledby="cal-title" hidden>
-  <div class="drawer__head">
-    <div>
-      <h2 id="cal-title">Monthly Calendar</h2>
-      <p class="drawer__sub">Local activity &amp; billing tracker</p>
-    </div>
-    <button type="button" class="icon-btn icon-btn--small" data-drawer-close aria-label="Close Calendar">
-      {{ icon('x', 18) }}
-    </button>
-  </div>
-
-  <div class="drawer__body">
-    <div class="cal-stats">
-      <div class="cal-stat">
-        <span class="cal-stat__label">Sessions this month</span>
-        <strong class="cal-stat__val" id="cal-month-sessions">0</strong>
-      </div>
-      <div class="cal-stat">
-        <span class="cal-stat__label">Due this month</span>
-        <strong class="cal-stat__val" id="cal-month-due">0</strong>
-      </div>
-    </div>
-
-    <div class="cal-widget">
-      <div class="cal-widget__nav">
-        <button type="button" class="dp__nav" id="cal-prev" aria-label="Previous month">{{ icon('back', 16) }}</button>
-        <strong id="cal-month-label">-</strong>
-        <button type="button" class="dp__nav" id="cal-next" aria-label="Next month">
-          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-      </div>
-      <div class="cal-widget__dow">
-        <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
-      </div>
-      <div class="cal-widget__grid" id="cal-grid"></div>
-      <div class="cal-widget__legend">
-        <span><i class="cal-dot cal-dot--due"></i> Billing due</span>
-        <span><i class="cal-dot cal-dot--act"></i> Local session</span>
-      </div>
-    </div>
-
-    <div class="cal-day-detail" id="cal-day-detail">
-      <p class="pref-section__desc">Select a day to view due subscriptions and local session count.</p>
-    </div>
   </div>
 </aside>

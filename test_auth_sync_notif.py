@@ -250,10 +250,12 @@ class TestAuthSyncAndNotifications(unittest.TestCase):
     def test_logout_preserves_language(self):
         self.client.post("/auth/guest")
         self.client.post("/api/language", json={"lang": "en"})
+        self.client.post("/api/display-currency", json={"currency": "USD"})
         res = self.client.post("/logout")
         self.assertEqual(res.status_code, 302)
         with self.client.session_transaction() as sess:
             self.assertEqual(sess.get("lang"), "en")
+            self.assertEqual(sess.get("display_currency"), "USD")
             self.assertNotIn("is_guest", sess)
 
     def test_ui_contains_auth_themes_notifications_and_privacy(self):

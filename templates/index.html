@@ -1,111 +1,139 @@
 {% extends "base.html" %}
-{% block title %}SubTrack – {{ t.tagline }}{% endblock %}
+{% block title %}SubTrack{% endblock %}
 
 {% block content %}
-{% from "_icons.html" import icon, category_icon, brand_mark %}
+{% from "_icons.html" import icon, brand_mark %}
 
 <header class="topbar">
   <div class="brand-wrap">
     <button type="button" class="mascot-btn" id="mascot-btn"
             data-due-count="{{ due_count or 0 }}"
-            aria-label="{{ 'Status SubTrack' if lang == 'id' else 'SubTrack Status' }}"
-            title="{{ 'Klik untuk tips cepat' if lang == 'id' else 'Click for a quick tip' }}">
-      {{ brand_mark(32, 'alert' if due_count else 'calm') }}
+            aria-label="{{ 'Status SubTrack' if lang == 'id' else 'SubTrack status' }}"
+            title="{{ 'Status SubTrack' if lang == 'id' else 'SubTrack status' }}">
+      {{ brand_mark(28, 'alert' if due_count else 'calm') }}
     </button>
-    <div class="brand-meta">
-      <h1 class="brand">SubTrack</h1>
-      <p class="tagline">{{ t.tagline }}</p>
-    </div>
+    <h1 class="brand">SubTrack</h1>
   </div>
 
-  <div class="topbar__actions">
-    <button type="button" class="icon-btn icon-btn--ghost" id="open-notif-btn" aria-label="{{ t.notif_title }}" title="{{ t.notif_title }}">
-      {{ icon('bell', 18) }}
+  <div class="topbar__actions" role="toolbar" aria-label="{{ 'Aksi utama' if lang == 'id' else 'Primary actions' }}">
+    <a class="icon-btn icon-btn--chrome icon-btn--nav" href="{{ url_for('history') }}"
+       aria-label="{{ t.history_title }}" title="{{ t.history_title }}">
+      {{ icon('history', 17) }}
+      {% if history_count %}<span class="nav-dot">{{ history_count }}</span>{% endif %}
+    </a>
+
+    <a class="icon-btn icon-btn--chrome icon-btn--nav" href="{{ url_for('trash') }}"
+       aria-label="{{ t.trash_title }}" title="{{ t.trash_title }}">
+      {{ icon('trash', 17) }}
+      {% if trash_count %}<span class="nav-dot nav-dot--danger">{{ trash_count }}</span>{% endif %}
+    </a>
+
+    <button type="button" class="icon-btn icon-btn--chrome" id="open-notif-btn"
+            aria-label="{{ t.notif_title }}" title="{{ t.notif_title }}">
+      {{ icon('bell', 17) }}
       <span class="nav-dot nav-dot--danger" id="notif-badge" hidden>0</span>
     </button>
-    <button type="button" class="text-btn" id="lang-toggle-btn"
-            data-next-lang="{{ 'en' if lang == 'id' else 'id' }}"
-            aria-label="{{ 'Switch to English' if lang == 'id' else 'Ganti ke Bahasa Indonesia' }}"
-            title="{{ 'Switch to English' if lang == 'id' else 'Ganti ke Bahasa Indonesia' }}">
-      {{ lang|upper }}
-    </button>
-    <button type="button" class="icon-btn icon-btn--ghost" id="open-prefs-btn" aria-label="{{ t.prefs_title }}" title="{{ t.prefs_title }}">
-      {{ icon('sliders', 18) }}
-    </button>
-    <a class="btn-add-primary" href="{{ url_for('add') }}" aria-label="{{ t.add_sub }}" title="{{ t.add_sub }}">
-      {{ icon('plus', 15) }}
-      <span>{{ t.add_sub }}</span>
-    </a>
+
+    <div class="menu-wrap">
+      <button type="button" class="icon-btn icon-btn--chrome" id="open-more-menu-btn"
+              aria-haspopup="menu" aria-expanded="false" aria-controls="header-more-menu"
+              aria-label="{{ t.more_actions }}" title="{{ t.more_actions }}">
+        {{ icon('more', 17) }}
+      </button>
+
+      <div class="popover-menu" id="header-more-menu" role="menu" hidden>
+        <button type="button" class="popover-menu__item" role="menuitem" id="open-prefs-btn">
+          {{ icon('sliders', 15) }}
+          <span>{{ t.prefs_title }}</span>
+        </button>
+
+        <button type="button" class="popover-menu__item" role="menuitem" id="open-auth-btn">
+          {{ icon('user', 15) }}
+          <span>{{ current_user.name if (auth_state.signed_in and current_user) else t.account_sync }}</span>
+        </button>
+
+        {% if auth_state.signed_in %}
+        <div class="popover-menu__sep" role="separator"></div>
+        <a class="popover-menu__item popover-menu__item--danger" role="menuitem" href="{{ url_for('logout') }}">
+          {{ icon('logout', 15) }}
+          <span>{{ t.sign_out }}</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </header>
 
 <main class="content" id="dashboard">
 
   {% if current_user %}
-  <div class="status-strip">
+  <div class="guest-strip {% if not auth_state.is_guest %}guest-strip--live{% endif %}">
     {% if auth_state.is_guest %}
-    <span class="status-strip__text">
-      <span class="status-dot status-dot--local" aria-hidden="true"></span>
-      <strong>{{ t.guest_mode }}</strong>
-      <span class="status-strip__sep">&middot;</span>
-      <span>{{ t.guest_banner_desc }}</span>
-    </span>
-    <span class="status-strip__actions">
-      <a href="{{ url_for('connect_calendar') }}" class="status-strip__link" id="guest-signin-prompt"
+    <p class="guest-strip__text">
+      <span>{{ t.guest_banner_pre }}</span>
+      <a href="{{ url_for('connect_calendar') }}" class="guest-strip__link" id="guest-signin-prompt"
          data-google-signin="1"
-         data-oauth-configured="{{ '1' if auth_state.oauth_configured else '0' }}">{{ t.sign_in_google }}</a>
-      <button type="button" class="status-strip__muted" id="open-auth-btn">{{ 'Mode' if lang == 'en' else 'Akun' }}</button>
-    </span>
+         data-oauth-configured="{{ '1' if auth_state.oauth_configured else '0' }}">{{ t.guest_banner_cta }}</a>
+    </p>
     {% else %}
-    <span class="status-strip__text">
+    <p class="guest-strip__text">
       <span class="status-dot status-dot--live" aria-hidden="true"></span>
-      <strong>{{ current_user.name }}</strong>
-      <span class="status-strip__sep">&middot;</span>
-      <span>{{ t.calendar_active }}</span>
-    </span>
-    <span class="status-strip__actions">
-      <button type="button" class="status-strip__muted" id="open-auth-btn">{{ 'Sync' if lang == 'en' else 'Sinkron' }}</button>
-      <a href="{{ url_for('logout') }}" class="status-strip__link">{{ t.sign_out }}</a>
-    </span>
+      <span><strong>{{ current_user.name }}</strong> &mdash; {{ t.calendar_active }}</span>
+    </p>
     {% endif %}
   </div>
   {% endif %}
 
-  <!-- Modular 3-Card Bento KPI Strip (totals calculated by app.js) -->
-  <section class="kpi-bento" aria-label="{{ t.monthly_spending }}">
-    <article class="bento-card bento-card--primary">
-      <div class="bento-card__head">
-        <span class="kpi-label">{{ t.monthly_spending }}</span>
-        <span class="kpi-period" id="period">&nbsp;</span>
-      </div>
-      <p class="kpi-value kpi-value--primary">
-        <span id="total-monthly">Rp 0</span><span class="kpi-unit">{{ t.per_month }}</span>
+  <!-- Hero Totals (flat on canvas, no card chrome) -->
+  {% set m_disp = (total_monthly_display or 0)|display_money_parts(display_currency, display_currency) %}
+  {% set y_disp = (total_yearly_display or 0)|display_money_parts(display_currency, display_currency) %}
+  <section class="hero-summary" aria-label="{{ t.monthly_spending }}">
+    <div class="hero-summary__primary">
+      <p class="hero-amount" id="total-monthly" data-raw-amount="{{ m_disp.raw }}" data-decimals="{{ m_disp.decimals }}" data-currency="{{ m_disp.currency }}">
+        <span class="cur-prefix">{{ m_disp.prefix }}</span><span class="cur-digits">{{ m_disp.digits }}</span>
       </p>
-    </article>
-
-    <article class="bento-card">
-      <div class="bento-card__head">
-        <span class="kpi-label">{{ t.yearly_estimate }}</span>
-      </div>
-      <p class="kpi-value">
-        <strong id="total-yearly">Rp 0</strong>
-      </p>
-      <p class="kpi-note" id="fx-note" hidden>{{ t.fx_note }}</p>
-    </article>
-
-    <article class="bento-card">
-      <div class="bento-card__head">
-        <span class="kpi-label">{{ t.active_subs }}</span>
-      </div>
-      <p class="kpi-value">
-        <strong id="total-count">{{ subscriptions|length }} {{ t.services }}</strong>
-      </p>
-    </article>
+      <span class="hero-period">{{ t.this_month }}</span>
+    </div>
+    <p class="hero-summary__secondary">
+      <span class="hero-yearly" id="total-yearly" data-raw-amount="{{ y_disp.raw }}" data-decimals="{{ y_disp.decimals }}" data-currency="{{ y_disp.currency }}"><span class="cur-prefix">{{ y_disp.prefix }}</span><span class="cur-digits">{{ y_disp.digits }}</span></span>
+      <span class="hero-yearly-unit">{{ t.a_year }}</span>
+      <span class="hero-fx" id="fx-note" {% if not has_foreign %}hidden{% endif %}>&mdash; {{ t.fx_note }}</span>
+    </p>
   </section>
 
   {% if subscriptions %}
 
-  <section class="filter-bar" aria-label="Filter dan kontrol langganan">
+  <!-- Thin 30-Day Upcoming Charges Timeline -->
+  <section class="timeline" id="timeline-section" aria-label="{{ 'Jadwal tagihan bulanan' if lang == 'id' else 'Monthly billing timeline' }}">
+    <div class="timeline__head">
+      <div class="timeline__title-wrap">
+        <h2 class="timeline__month" id="tl-month-label">&nbsp;</h2>
+        <span class="timeline__summary" id="tl-summary"></span>
+      </div>
+      <div class="timeline__nav">
+        <button type="button" class="timeline__today-btn" id="tl-today-btn" hidden>
+          {{ 'Hari ini' if lang == 'id' else 'Today' }}
+        </button>
+        <button type="button" class="timeline__arrow" id="tl-prev"
+                aria-label="{{ 'Bulan sebelumnya' if lang == 'id' else 'Previous month' }}"
+                title="{{ 'Bulan sebelumnya' if lang == 'id' else 'Previous month' }}">
+          {{ icon('chevron-left', 16) }}
+        </button>
+        <button type="button" class="timeline__arrow" id="tl-next"
+                aria-label="{{ 'Bulan berikutnya' if lang == 'id' else 'Next month' }}"
+                title="{{ 'Bulan berikutnya' if lang == 'id' else 'Next month' }}">
+          {{ icon('chevron-right', 16) }}
+        </button>
+      </div>
+    </div>
+
+    <div class="timeline__stage" id="tl-track"></div>
+
+    <div class="timeline__detail" id="tl-detail" aria-live="polite"></div>
+  </section>
+
+  <!-- Filter & Search Controls -->
+  <section class="filter-bar" aria-label="{{ 'Filter dan pencarian' if lang == 'id' else 'Filter and search' }}">
     <div class="filter-bar__controls">
       <div class="search">
         {{ icon('search', 15) }}
@@ -115,7 +143,7 @@
         <select id="category-filter" aria-label="{{ t.category }}">
           <option value="all">{{ t.all_categories }}</option>
         </select>
-        <select id="sort-filter" aria-label="Sort subscriptions">
+        <select id="sort-filter" aria-label="{{ 'Urutkan langganan' if lang == 'id' else 'Sort subscriptions' }}">
           <option value="date">{{ t.sort_date }}</option>
           <option value="price-desc">{{ t.sort_price_desc }}</option>
           <option value="price-asc">{{ t.sort_price_asc }}</option>
@@ -125,20 +153,30 @@
     </div>
 
     <div class="filter-bar__tabs">
-      <div class="chips tab-list" role="group" aria-label="Filter langganan">
+      <div class="chips tab-list" role="group" aria-label="{{ 'Filter siklus' if lang == 'id' else 'Filter by billing cycle' }}">
         <button type="button" class="chip tab-item is-active" data-filter="all" aria-pressed="true">{{ t.filter_all }}</button>
         <button type="button" class="chip tab-item" data-filter="monthly" aria-pressed="false">{{ t.filter_monthly }}</button>
         <button type="button" class="chip tab-item" data-filter="yearly" aria-pressed="false">{{ t.filter_yearly }}</button>
-        <button type="button" class="chip tab-item tab-item--warn" id="due-chip" aria-pressed="false" hidden>
+        <button type="button" class="chip tab-item tab-item--signal" id="due-chip" aria-pressed="false" hidden>
           {{ t.due_soon }} (<span id="due-count">0</span>)
         </button>
       </div>
+    </div>
+  </section>
 
+  <!-- Subscription List Header -->
+  <div class="section-head">
+    <div class="section-head__left">
+      <h2>{{ t.your_subs }}</h2>
+      <span class="active-count" id="active-count">{{ subscriptions|length }} {{ t.active_word }}</span>
+    </div>
+
+    <div class="section-head__right">
       <div class="batch-bar" id="batch-bar">
         <div class="batch-bar__left">
+          <button type="button" class="text-action" id="reset-all-btn" hidden>{{ t.reset }}</button>
           <button type="button" class="text-action" id="multi-select-toggle" aria-pressed="false">{{ t.select }}</button>
           <button type="button" class="text-action" id="select-all-btn" hidden>{{ t.select_all }}</button>
-          <button type="button" class="text-action" id="reset-all-btn">{{ t.reset }}</button>
         </div>
         <div class="batch-bar__actions" id="batch-actions" hidden>
           <span class="batch-count"><strong id="selected-count">0</strong> {{ t.selected_word }}</span>
@@ -150,106 +188,122 @@
           </form>
         </div>
       </div>
-    </div>
-  </section>
 
-  <div class="section-head">
-    <h2>{{ t.your_subs }}</h2>
-    <span id="sort-label">{{ t.sort_date }}</span>
+      <a class="btn-header-add btn-list-add" href="{{ url_for('add') }}" aria-label="{{ t.add_sub }}" title="{{ t.add_sub }}">
+        {{ icon('plus', 14) }}
+        <span>{{ t.add_sub }}</span>
+      </a>
+    </div>
   </div>
 
-  <div class="list sub-stack" id="sub-list">
+  <!-- Flat Divided Subscription Rows -->
+  <div class="list sub-list" id="sub-list">
     {% for sub in subscriptions %}
+    {% set bm = sub.name|brand_meta %}
+    {% set cur_code = (sub.currency or 'IDR')|upper %}
+    {% set disp_p = sub.price|display_money_parts(cur_code, display_currency) %}
+    {% set is_yr = (sub.billing_cycle or '')|lower in ['tahunan', 'yearly', 'year', 'annual'] %}
+    {% set cat_label = sub.category|localize_category(lang) %}
+    {% set cycle_label = sub.billing_cycle|localize_cycle(lang) %}
     <article class="card sub-row"
              data-id="{{ sub.id }}"
              data-name="{{ sub.name|lower }}"
+             data-display-name="{{ sub.name }}"
              data-cycle="{{ sub.billing_cycle|lower }}"
-             data-category="{{ sub.category|lower }}"
+             data-cycle-label="{{ cycle_label }}"
+             data-category="{{ cat_label|lower }}"
+             data-category-label="{{ cat_label }}"
              data-price="{{ sub.price }}"
              data-currency="{{ sub.currency or 'IDR' }}"
-             data-date="{{ sub.next_billing_date }}">
-      <div class="sub-row__main">
-        <span class="service-icon">{{ category_icon(sub.category, 16) }}</span>
-        <div class="card__title">
-          <h3>{{ sub.name }}</h3>
-          <p>{{ sub.billing_cycle }} &middot; {{ sub.category }}</p>
+             data-date="{{ sub.next_billing_date }}"
+             data-brand-bg="{{ bm.bg }}"
+             data-brand-fg="{{ bm.fg }}"
+             data-brand-label="{{ bm.label }}">
+
+      <label class="card__select" aria-label="{{ ('Select ' ~ sub.name) if lang == 'en' else ('Pilih ' ~ sub.name) }}">
+        <input type="checkbox" class="card__check" value="{{ sub.id }}">
+      </label>
+
+      <span class="brand-tile" style="background:{{ bm.bg }};color:{{ bm.fg }}" aria-hidden="true">{{ bm.label }}</span>
+
+      <div class="sub-row__info">
+        <div class="sub-row__title-line">
+          <h3 title="{{ sub.name }}">{{ sub.name }}</h3>
+          {% set st = sub.sync_status or 'Local Only' %}
+          {% if st in ('Sync Failed', 'Offline') %}
+          <span class="sync-note sync-note--signal">{{ st }}</span>
+          {% endif %}
+        </div>
+        <div class="sub-row__meta">
+          <span class="sub-row__plan">{{ cycle_label }}</span>
+          <span class="sub-row__cat" title="{{ cat_label }}">{{ cat_label }}</span>
         </div>
       </div>
 
-      <div class="sub-row__due">
-        <span class="card__due js-due">{{ sub.next_billing_date }}</span>
-        <span class="badge js-badge" hidden></span>
-        {% set st = sub.sync_status or 'Local Only' %}
-        {% if st == 'Synced' %}
-        <span class="sync-badge sync-badge--synced">{{ st }}</span>
-        {% elif st in ('Sync Failed', 'Offline') %}
-        <span class="sync-badge sync-badge--failed">{{ st }}</span>
-        {% endif %}
+      <time class="date-tile js-date-tile" datetime="{{ sub.next_billing_date }}" aria-label="{{ sub.next_billing_date }}" title="{{ sub.next_billing_date }}">
+        <span class="date-tile__day js-date-day">--</span>
+        <span class="date-tile__mon js-date-mon">---</span>
+      </time>
+
+      <div class="sub-row__amount">
+        <span class="card__price js-price" data-raw-amount="{{ disp_p.raw }}" data-decimals="{{ disp_p.decimals }}" data-currency="{{ disp_p.currency }}"><span class="cur-prefix">{{ disp_p.prefix }}</span><span class="cur-digits">{{ disp_p.digits }}</span></span>
+        <span class="sub-row__cadence">
+          {% if cur_code != display_currency %}<span class="sub-row__orig">{{ sub.price|format_currency(cur_code) }}</span>{% endif %}
+          <span>{{ t.per_year if is_yr else t.per_month }}</span>
+        </span>
       </div>
 
-      <span class="card__price">{{ sub.price|format_currency(sub.currency or 'IDR') }}</span>
-
-      <div class="card__actions">
-        <a class="icon-btn icon-btn--small" href="{{ url_for('edit', sub_id=sub.id) }}" aria-label="Edit {{ sub.name }}" title="Edit">
+      <div class="sub-row__actions">
+        <a class="icon-btn icon-btn--row" href="{{ url_for('edit', sub_id=sub.id) }}"
+           aria-label="{{ t.edit }} {{ sub.name }}" title="{{ t.edit }}">
           {{ icon('edit', 15) }}
         </a>
+
         <form method="POST" action="{{ url_for('archive', sub_id=sub.id) }}"
-              data-confirm="Akhiri langganan {{ sub.name }}?"
-              data-confirm-title="Simpan ke Riwayat?"
-              data-confirm-text="{{ sub.name }} akan dipindahkan ke Riwayat sebagai langganan terdahulu dan tidak dihitung lagi di total aktif."
-              data-confirm-ok="Ya, akhiri"
+              data-confirm="{{ ('End subscription ' ~ sub.name ~ '?') if lang == 'en' else ('Akhiri langganan ' ~ sub.name ~ '?') }}"
+              data-confirm-title="{{ 'Archive to history?' if lang == 'en' else 'Simpan ke riwayat?' }}"
+              data-confirm-text="{{ (sub.name ~ ' will be moved to History and excluded from active totals.') if lang == 'en' else (sub.name ~ ' akan dipindahkan ke Riwayat dan tidak dihitung lagi di total aktif.') }}"
+              data-confirm-ok="{{ 'Archive' if lang == 'en' else 'Ya, arsipkan' }}"
               data-confirm-variant="primary"
-              data-toast="Dipindahkan ke Riwayat">
-          <button type="submit" class="icon-btn icon-btn--small" aria-label="Akhiri {{ sub.name }}" title="Akhiri & simpan ke Riwayat">
+              data-toast="{{ 'Moved to History' if lang == 'en' else 'Dipindahkan ke Riwayat' }}">
+          <button type="submit" class="icon-btn icon-btn--row"
+                  aria-label="{{ t.archive }} {{ sub.name }}" title="{{ t.archive }}">
             {{ icon('archive', 15) }}
           </button>
         </form>
-        <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}" data-confirm="Pindahkan {{ sub.name }} ke Sampah?"
-              data-confirm-title="Pindahkan ke Sampah?"
-              data-confirm-text="{{ sub.name }} akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari."
-              data-confirm-ok="Ya, pindahkan"
-              data-toast="Dipindahkan ke Sampah">
-          <button type="submit" class="icon-btn icon-btn--small icon-btn--danger" aria-label="Hapus {{ sub.name }}" title="Pindahkan ke Sampah">
+
+        <form method="POST" action="{{ url_for('delete', sub_id=sub.id) }}"
+              data-confirm="{{ ('Move ' ~ sub.name ~ ' to Trash?') if lang == 'en' else ('Pindahkan ' ~ sub.name ~ ' ke Sampah?') }}"
+              data-confirm-title="{{ 'Move to Trash?' if lang == 'en' else 'Pindahkan ke Sampah?' }}"
+              data-confirm-text="{{ (sub.name ~ ' will be moved to Trash and permanently deleted after 30 days.') if lang == 'en' else (sub.name ~ ' akan dipindahkan ke Sampah dan otomatis dihapus permanen setelah 30 hari.') }}"
+              data-confirm-ok="{{ 'Move to Trash' if lang == 'en' else 'Ya, pindahkan' }}"
+              data-toast="{{ 'Moved to Trash' if lang == 'en' else 'Dipindahkan ke Sampah' }}">
+          <button type="submit" class="icon-btn icon-btn--row icon-btn--row-danger"
+                  aria-label="{{ t.delete }} {{ sub.name }}" title="{{ t.delete }}">
             {{ icon('trash', 15) }}
           </button>
         </form>
-        <label class="card__select" aria-label="Select {{ sub.name }}">
-          <input type="checkbox" class="card__check" value="{{ sub.id }}">
-        </label>
       </div>
     </article>
     {% endfor %}
   </div>
 
-  <p class="no-results" id="no-results" hidden>{{ t.no_results }}</p>
+  <div class="no-results" id="no-results" hidden>
+    <p class="no-results__text">{{ t.no_results }}</p>
+    <button type="button" class="text-action text-action--primary no-results__clear" id="no-results-clear">{{ t.reset }}</button>
+  </div>
 
   {% else %}
 
   <section class="empty">
-    <div class="empty__icon">{{ icon('calendar-check', 34) }}</div>
-    <h2>{{ t.empty_title }}</h2>
-    <p>{{ t.empty_desc }}</p>
-    <a class="btn-add-primary empty__cta" href="{{ url_for('add') }}">
-      {{ icon('plus', 15) }} {{ t.add_first_sub }}
+    <h2 class="empty__title">{{ t.empty_title }}</h2>
+    <p class="empty__desc">{{ t.empty_desc }}</p>
+    <a class="btn-header-add empty__cta" href="{{ url_for('add') }}">
+      {{ icon('plus', 15) }}
+      <span>{{ t.add_first_sub }}</span>
     </a>
-    <span class="empty__note">{{ icon('check', 13) }} {{ t.empty_note }}</span>
   </section>
 
   {% endif %}
-
-  <nav class="utility-footer" aria-label="Secondary navigation">
-    <button type="button" class="utility-link" id="open-calendar-btn">
-      {{ icon('calendar', 14) }}
-      <span>{{ 'Monthly Calendar' if lang == 'en' else 'Kalender Bulanan' }}</span>
-    </button>
-    <a class="utility-link" href="{{ url_for('history') }}">
-      {{ icon('history', 14) }}
-      <span>{{ t.history_title }}{% if history_count %} ({{ history_count }}){% endif %}</span>
-    </a>
-    <a class="utility-link" href="{{ url_for('trash') }}">
-      {{ icon('trash', 14) }}
-      <span>{{ t.trash_title }}{% if trash_count %} ({{ trash_count }}){% endif %}</span>
-    </a>
-  </nav>
 </main>
 {% endblock %}
